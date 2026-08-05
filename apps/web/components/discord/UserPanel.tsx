@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDiscordApp } from "@/lib/discord-app-context";
 import type { Status } from "@/lib/discord-data";
 import { Avatar, statusColor } from "./primitives";
+import { VoiceInputMenu } from "./voice/VoiceInputMenu";
 import {
   Mic,
   MicOff,
@@ -18,6 +19,9 @@ import {
   Pencil,
   Users,
   Copy,
+  Video,
+  ScreenShare,
+  AudioLines,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -35,13 +39,7 @@ function UserControlPopout({
   onClose: () => void;
   onOpenStatus: () => void;
 }) {
-  const {
-    me,
-    myStatus,
-    setMyStatus,
-    customStatus,
-    openProfile,
-  } = useDiscordApp();
+  const { me, myStatus, setMyStatus, customStatus, openProfile } = useDiscordApp();
   const [statusOpen, setStatusOpen] = useState(false);
   const display = me ?? { id: "me", name: "User", avatar: "", status: myStatus };
   const username = display.tag?.label ?? display.name.toLowerCase().replace(/\s+/g, "");
@@ -139,7 +137,9 @@ function UserControlPopout({
                       onClick={() => void pickStatus(s)}
                       className={cn(
                         "flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] hover:bg-dc-blurple hover:text-white",
-                        myStatus === s.id ? "bg-dc-modifier-selected text-dc-header" : "text-dc-normal",
+                        myStatus === s.id
+                          ? "bg-dc-modifier-selected text-dc-header"
+                          : "text-dc-normal",
                       )}
                     >
                       <span
@@ -191,6 +191,34 @@ function UserControlPopout({
   );
 }
 
+function VoiceActionBtn({
+  title,
+  onClick,
+  danger,
+  children,
+}: {
+  title: string;
+  onClick?: () => void;
+  danger?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      onClick={onClick}
+      className={cn(
+        "flex h-8 flex-1 items-center justify-center rounded-[4px] transition-colors",
+        danger
+          ? "bg-[#ed4245] text-white hover:bg-[#c03537]"
+          : "bg-[#1e1f22] text-dc-muted hover:bg-[#2b2d31] hover:text-dc-header",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function UserPanel() {
   const {
     me,
@@ -208,7 +236,9 @@ export function UserPanel() {
     myStatus,
   } = useDiscordApp();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [micMenuOpen, setMicMenuOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const micGroupRef = useRef<HTMLDivElement>(null);
 
   const display = me ?? {
     id: "me",
@@ -235,7 +265,7 @@ export function UserPanel() {
           : "Voice Connecting…";
   const voiceStatusColor =
     voiceLinkStatus === "connected"
-      ? "text-dc-green"
+      ? "text-[#23a559]"
       : voiceLinkStatus === "error"
         ? "text-dc-red"
         : "text-dc-muted";
@@ -259,35 +289,42 @@ export function UserPanel() {
   return (
     <div className="relative shrink-0 bg-[#232428]" ref={rootRef}>
       {voiceChannel && voiceCh && (
-        <div className="border-b border-black/20 px-2 py-2">
-          <div className="flex items-center gap-2 px-1">
-            <Signal
-              className={`h-4 w-4 ${voiceStatusColor}`}
-              strokeWidth={2}
-            />
+        <div className="border-b border-black/20 px-2 pt-2 pb-1.5">
+          <div className="mb-1.5 flex items-start gap-2 px-1">
+            <Signal className={cn("mt-0.5 h-4 w-4 shrink-0", voiceStatusColor)} strokeWidth={2.2} />
             <div className="min-w-0 flex-1">
-              <p className={`truncate text-[14px] font-semibold ${voiceStatusColor}`}>
+              <p className={cn("truncate text-[14px] leading-[18px] font-semibold", voiceStatusColor)}>
                 {voiceStatusLabel}
               </p>
-              <p className="truncate text-[12px] text-dc-muted">
+              <p className="truncate text-[12px] leading-[14px] text-dc-muted">
                 {voiceError ?? `${voiceCh.name} / ${voiceServer?.name}`}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={leaveVoice}
-              className="flex h-8 w-8 items-center justify-center rounded-[4px] text-dc-muted hover:bg-dc-modifier-hover hover:text-dc-header"
-              title="Disconnect"
-            >
-              <PhoneOff className="h-4 w-4" strokeWidth={2} />
-            </button>
+          </div>
+          <div className="flex gap-2 px-0.5">
+            <VoiceActionBtn title="Camera">
+              <Video className="h-5 w-5" strokeWidth={1.9} />
+            </VoiceActionBtn>
+            <VoiceActionBtn title="Share Your Screen">
+              <ScreenShare className="h-5 w-5" strokeWidth={1.9} />
+            </VoiceActionBtn>
+            <VoiceActionBtn title="Soundboard">
+              <AudioLines className="h-5 w-5" strokeWidth={1.9} />
+            </VoiceActionBtn>
+            <VoiceActionBtn title="Disconnect" danger onClick={leaveVoice}>
+              <PhoneOff className="h-5 w-5" strokeWidth={1.9} />
+            </VoiceActionBtn>
           </div>
         </div>
       )}
-      <div className="flex h-[52px] items-center px-2">
+
+      <div className="flex h-[52px] items-center gap-1 px-2">
         <button
           type="button"
-          onClick={() => setMenuOpen((v) => !v)}
+          onClick={() => {
+            setMicMenuOpen(false);
+            setMenuOpen((v) => !v);
+          }}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-[4px] px-1 py-1 transition-colors hover:bg-dc-modifier-hover"
         >
           <Avatar
@@ -306,29 +343,57 @@ export function UserPanel() {
             </span>
           </span>
         </button>
-        <div className="flex items-center">
-          <button
-            type="button"
-            onClick={() => setMuted(!muted)}
+
+        <div className="relative flex shrink-0 items-center" ref={micGroupRef}>
+          <div
             className={cn(
-              "flex h-8 items-center gap-0.5 rounded-[4px] px-1 transition-colors hover:bg-dc-modifier-hover",
-              muted ? "bg-[rgba(242,63,67,0.15)] text-dc-red" : "text-dc-muted hover:text-dc-normal",
+              "flex items-stretch overflow-hidden rounded-[4px]",
+              muted ? "bg-[rgba(242,63,67,0.1)]" : "",
             )}
-            title={muted ? "Unmute" : "Mute"}
           >
-            {muted ? (
-              <MicOff className="h-5 w-5" strokeWidth={1.9} />
-            ) : (
-              <Mic className="h-5 w-5" strokeWidth={1.9} />
-            )}
-            <ChevronDown className="h-3 w-3" strokeWidth={3} />
-          </button>
+            <button
+              type="button"
+              onClick={() => setMuted(!muted)}
+              className={cn(
+                "flex h-8 w-8 items-center justify-center transition-colors hover:bg-dc-modifier-hover",
+                muted ? "text-dc-red" : "text-dc-muted hover:text-dc-normal",
+              )}
+              title={muted ? "Unmute" : "Mute"}
+            >
+              {muted ? (
+                <MicOff className="h-5 w-5" strokeWidth={1.9} />
+              ) : (
+                <Mic className="h-5 w-5" strokeWidth={1.9} />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setMicMenuOpen((v) => !v);
+              }}
+              className={cn(
+                "flex h-8 w-4 items-center justify-center transition-colors hover:bg-dc-modifier-hover",
+                muted ? "text-dc-red" : "text-dc-muted hover:text-dc-normal",
+              )}
+              title="Input settings"
+              aria-expanded={micMenuOpen}
+            >
+              <ChevronDown
+                className={cn("h-3 w-3 transition-transform", micMenuOpen && "rotate-180")}
+                strokeWidth={3}
+              />
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setDeafened(!deafened)}
             className={cn(
-              "flex h-8 items-center gap-0.5 rounded-[4px] px-1 transition-colors hover:bg-dc-modifier-hover",
-              deafened ? "bg-[rgba(242,63,67,0.15)] text-dc-red" : "text-dc-muted hover:text-dc-normal",
+              "ml-0.5 flex h-8 w-8 items-center justify-center rounded-[4px] transition-colors hover:bg-dc-modifier-hover",
+              deafened
+                ? "bg-[rgba(242,63,67,0.1)] text-dc-red"
+                : "text-dc-muted hover:text-dc-normal",
             )}
             title={deafened ? "Undeafen" : "Deafen"}
           >
@@ -337,8 +402,8 @@ export function UserPanel() {
             ) : (
               <Headphones className="h-5 w-5" strokeWidth={1.9} />
             )}
-            <ChevronDown className="h-3 w-3" strokeWidth={3} />
           </button>
+
           <Link
             href="/settings/my-account"
             className="flex h-8 w-8 items-center justify-center rounded-[4px] text-dc-muted transition-colors hover:bg-dc-modifier-hover hover:text-dc-normal"
@@ -346,6 +411,12 @@ export function UserPanel() {
           >
             <Settings className="h-5 w-5" strokeWidth={1.9} />
           </Link>
+
+          <VoiceInputMenu
+            open={micMenuOpen}
+            onClose={() => setMicMenuOpen(false)}
+            anchorRef={micGroupRef}
+          />
         </div>
       </div>
 

@@ -294,19 +294,31 @@ export function ServerSidebar({
                           />
                         </button>
                         {occupants.length > 0 ? (
-                          <ul className="mt-0.5 mb-1 ml-8 space-y-0.5">
+                          <ul className="mb-1 ml-[10px] space-y-px pl-[26px]">
                             {occupants.map((v) => {
                               const u = getUser(v.user_id);
                               return (
-                                <li
-                                  key={v.user_id}
-                                  className="flex h-6 items-center gap-2 truncate text-[13px] text-dc-muted"
-                                >
-                                  <Avatar src={u.avatar} alt={u.name} size={20} status={u.status} />
-                                  <span className="truncate">{u.name}</span>
-                                  {(v.self_mute || v.mute) && (
-                                    <MicOff className="ml-auto h-3 w-3 shrink-0 text-dc-red" />
-                                  )}
+                                <li key={v.user_id}>
+                                  <button
+                                    type="button"
+                                    className="flex h-[30px] w-full items-center gap-2 rounded-[4px] px-2 text-left text-dc-muted transition-colors hover:bg-dc-modifier-hover hover:text-dc-normal"
+                                  >
+                                    <Avatar
+                                      src={u.avatar}
+                                      alt={u.name}
+                                      size={24}
+                                      status={u.status}
+                                    />
+                                    <span className="min-w-0 flex-1 truncate text-[14px] leading-4 font-medium">
+                                      {u.name}
+                                    </span>
+                                    {(v.self_mute || v.mute) && (
+                                      <MicOff
+                                        className="h-3.5 w-3.5 shrink-0 text-dc-red"
+                                        strokeWidth={2.2}
+                                      />
+                                    )}
+                                  </button>
                                 </li>
                               );
                             })}

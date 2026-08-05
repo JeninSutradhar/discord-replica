@@ -34,6 +34,7 @@ const nav = [
     group: "App Settings",
     items: [
       { id: "appearance", label: "Appearance", badge: "NEW" },
+      { id: "voice", label: "Voice & Video" },
       { id: "notifications", label: "Notifications" },
       { id: "keybinds", label: "Keybinds" },
     ],
