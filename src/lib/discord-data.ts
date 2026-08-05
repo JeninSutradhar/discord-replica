@@ -534,3 +534,5 @@ Services Offered:
     memberGroups: [{ name: "Online", userIds: ["andrew"] }],
   },
 ];
+
+export const getUser = (id: string): User => users[id] ?? users["me"]!;

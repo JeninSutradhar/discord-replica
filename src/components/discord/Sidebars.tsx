@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { dmList, users, type Server } from "@/lib/discord-data";
+import { dmList, getUser, type Server } from "@/lib/discord-data";
 import { Avatar, ChannelIcon, UnreadBadge } from "./primitives";
 import {
   ChevronDown,
@@ -63,7 +63,7 @@ export function DmSidebar({
         </div>
         <div className="mt-1 px-2 pb-4">
           {dmList.map((dm) => {
-            const u = users[dm.userId];
+            const u = getUser(dm.userId);
             const active = activeDm === dm.id;
             return (
               <button
