@@ -77,7 +77,10 @@ export function Avatar({
   className?: string;
 }) {
   return (
-    <span className={cn("relative inline-block shrink-0", className)} style={{ width: size, height: size }}>
+    <span
+      className={cn("relative inline-block shrink-0", className)}
+      style={{ width: size, height: size }}
+    >
       <img
         src={src}
         alt={alt}

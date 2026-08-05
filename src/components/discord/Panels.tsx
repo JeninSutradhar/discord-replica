@@ -20,7 +20,13 @@ export function MemberList({ server }: { server: Server }) {
                   className="flex h-[42px] w-full items-center gap-3 rounded-[4px] px-2 text-left transition-colors hover:bg-dc-modifier-hover"
                   style={{ opacity: u.status === "offline" ? 0.3 : 1 }}
                 >
-                  <Avatar src={u.avatar} alt={u.name} size={32} status={u.status} ring="var(--dc-members)" />
+                  <Avatar
+                    src={u.avatar}
+                    alt={u.name}
+                    size={32}
+                    status={u.status}
+                    ring="var(--dc-members)"
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1">
                       <span
@@ -110,7 +116,9 @@ export function ProfilePanel({ userId }: { userId: string }) {
           <h4 className="mt-4 text-[12px] leading-4 font-bold text-dc-header uppercase">
             Member Since
           </h4>
-          <p className="mt-1 text-[14px] leading-[18px] text-dc-normal">{u.memberSince ?? "Jan 3, 2022"}</p>
+          <p className="mt-1 text-[14px] leading-[18px] text-dc-normal">
+            {u.memberSince ?? "Jan 3, 2022"}
+          </p>
           <div className="mt-4 flex items-center justify-between rounded-[8px] bg-dc-modifier-hover px-3 py-2.5">
             <span className="text-[14px] leading-[18px] font-semibold text-dc-header">
               Game Collection

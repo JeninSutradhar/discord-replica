@@ -1,12 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  servers,
-  dmMessages,
-  dmList,
-  getUser,
-  type Message,
-} from "@/lib/discord-data";
+import { servers, dmMessages, dmList, getUser, type Message } from "@/lib/discord-data";
 import { ServerRail } from "@/components/discord/ServerRail";
 import { DmSidebar, ServerSidebar } from "@/components/discord/Sidebars";
 import { ChatHeader, MessageList, Composer } from "@/components/discord/ChatArea";
@@ -64,7 +58,10 @@ function DiscordClone() {
     const time = `${now.getMonth() + 1}/${now.getDate()}/${String(now.getFullYear()).slice(2)}, ${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
     setExtra((e) => ({
       ...e,
-      [key]: [...(e[key] ?? []), { id: `${key}-${Date.now()}`, authorId: "me", time, content: text }],
+      [key]: [
+        ...(e[key] ?? []),
+        { id: `${key}-${Date.now()}`, authorId: "me", time, content: text },
+      ],
     }));
   };
 
@@ -115,11 +112,7 @@ function DiscordClone() {
           </div>
 
           <main className="flex min-w-0 flex-1 flex-col bg-dc-chat">
-            <ChatHeader
-              channel={channel}
-              dmUserId={dmUser?.id}
-              onToggleMembers={() => {}}
-            />
+            <ChatHeader channel={channel} dmUserId={dmUser?.id} onToggleMembers={() => {}} />
             <MessageList
               messages={messages}
               isDm={!server}

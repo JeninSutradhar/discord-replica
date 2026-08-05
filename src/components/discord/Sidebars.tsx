@@ -96,7 +96,10 @@ export function DmSidebar({
                     </span>
                   )}
                 </span>
-                <X className="hidden h-4 w-4 shrink-0 text-dc-muted group-hover:block" strokeWidth={2.2} />
+                <X
+                  className="hidden h-4 w-4 shrink-0 text-dc-muted group-hover:block"
+                  strokeWidth={2.2}
+                />
               </button>
             );
           })}
@@ -159,7 +162,9 @@ export function ServerSidebar({
           <div className="my-2 h-px bg-dc-divider" />
           <div className="mb-0.5 flex h-8 items-center gap-1.5 rounded-[4px] px-2 text-dc-muted">
             <Radio className="h-5 w-5" strokeWidth={1.9} />
-            <span className="text-[16px] leading-5 font-medium">{server.short} Community Stage</span>
+            <span className="text-[16px] leading-5 font-medium">
+              {server.short} Community Stage
+            </span>
           </div>
           <div className="mb-2 flex h-8 items-center gap-1.5 rounded-[4px] px-2 text-dc-muted">
             <Lock className="h-5 w-5" strokeWidth={1.9} />
@@ -177,7 +182,10 @@ export function ServerSidebar({
                 className="group flex h-6 w-full items-center gap-0.5 pr-2 pl-1 text-[12px] leading-4 font-semibold tracking-[0.02em] text-dc-muted uppercase transition-colors hover:text-dc-header"
               >
                 <ChevronDown
-                  className={cn("h-3 w-3 shrink-0 transition-transform", isCollapsed && "-rotate-90")}
+                  className={cn(
+                    "h-3 w-3 shrink-0 transition-transform",
+                    isCollapsed && "-rotate-90",
+                  )}
                   strokeWidth={3}
                 />
                 <span className="truncate">{g.name}</span>

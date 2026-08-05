@@ -155,7 +155,13 @@ export const users: Record<string, User> = {
     status: "online",
     activity: "Call of Duty®",
   },
-  andd: { id: "andd", name: "andd", avatar: av("andd"), status: "dnd", tag: { label: "AI", kind: "badge" } },
+  andd: {
+    id: "andd",
+    name: "andd",
+    avatar: av("andd"),
+    status: "dnd",
+    tag: { label: "AI", kind: "badge" },
+  },
   anish: { id: "anish", name: "AnishPras", avatar: av("anish"), status: "idle" },
   carl: {
     id: "carl",
@@ -216,7 +222,12 @@ export const dmList: { id: string; userId: string; group?: { count: number } }[]
 export const dmMessages: Record<string, Message[]> = {
   "dm-monarch": [
     { id: "m1", authorId: "monarch", time: "1/9/26, 3:44 PM", content: "I tried it" },
-    { id: "m2", authorId: "monarch", time: "1/9/26, 3:45 PM", content: "But it makes me look like a kid" },
+    {
+      id: "m2",
+      authorId: "monarch",
+      time: "1/9/26, 3:45 PM",
+      content: "But it makes me look like a kid",
+    },
     {
       id: "m3",
       authorId: "me",
@@ -247,15 +258,35 @@ export const dmMessages: Record<string, Message[]> = {
     },
   ],
   "dm-carl": [
-    { id: "c1", authorId: "carl", time: "2/2/26, 11:02 AM", content: "Hey! Use `/help` to see everything I can do." },
+    {
+      id: "c1",
+      authorId: "carl",
+      time: "2/2/26, 11:02 AM",
+      content: "Hey! Use `/help` to see everything I can do.",
+    },
   ],
-  "dm-lemon": [{ id: "l1", authorId: "lemon", time: "3/12/26, 9:14 PM", content: "you up for ranked later?" }],
-  "dm-maki": [{ id: "k1", authorId: "maki", time: "3/14/26, 4:20 PM", content: "Moderation logs are enabled." }],
-  "dm-venki": [{ id: "v1", authorId: "venki", time: "4/1/26, 1:05 PM", content: "sent you the files" }],
-  "dm-steph": [{ id: "s1", authorId: "steph", time: "4/8/26, 8:31 PM", content: "he's cooking again 🔥" }],
+  "dm-lemon": [
+    { id: "l1", authorId: "lemon", time: "3/12/26, 9:14 PM", content: "you up for ranked later?" },
+  ],
+  "dm-maki": [
+    {
+      id: "k1",
+      authorId: "maki",
+      time: "3/14/26, 4:20 PM",
+      content: "Moderation logs are enabled.",
+    },
+  ],
+  "dm-venki": [
+    { id: "v1", authorId: "venki", time: "4/1/26, 1:05 PM", content: "sent you the files" },
+  ],
+  "dm-steph": [
+    { id: "s1", authorId: "steph", time: "4/8/26, 8:31 PM", content: "he's cooking again 🔥" },
+  ],
   "dm-vanguard": [{ id: "g1", authorId: "vanguard", time: "5/2/26, 10:00 AM", content: "gg" }],
   "dm-awo": [{ id: "a1", authorId: "awo", time: "5/9/26, 6:45 PM", content: "meeting at 9" }],
-  "dm-spookie": [{ id: "p1", authorId: "spookie", time: "6/1/26, 2:12 AM", content: "spooky szn soon" }],
+  "dm-spookie": [
+    { id: "p1", authorId: "spookie", time: "6/1/26, 2:12 AM", content: "spooky szn soon" },
+  ],
   "dm-deleted": [{ id: "d1", authorId: "deleted", time: "1/1/26, 12:00 AM", content: "..." }],
 };
 
@@ -285,9 +316,21 @@ export const servers: Server[] = [
         name: "General",
         channels: [
           { id: "welcome", name: "welcome", kind: "text", emoji: "👋", unread: 3 },
-          { id: "introduce-yourself", name: "introduce-yourself", kind: "text", emoji: "😊", unread: 3 },
+          {
+            id: "introduce-yourself",
+            name: "introduce-yourself",
+            kind: "text",
+            emoji: "😊",
+            unread: 3,
+          },
           { id: "general-discussion", name: "general-discussion", kind: "text", emoji: "💬" },
-          { id: "hiring-or-seeking", name: "hiring-or-seeking", kind: "forum", emoji: "💼", isNew: true },
+          {
+            id: "hiring-or-seeking",
+            name: "hiring-or-seeking",
+            kind: "forum",
+            emoji: "💼",
+            isNew: true,
+          },
           {
             id: "design-showcase",
             name: "design-showcase",
@@ -349,9 +392,25 @@ Services Offered:
         },
       ],
       "general-discussion": [
-        { id: "gd1", authorId: "lumiere", time: "3/9/26, 7:44 PM", dayDivider: "March 9, 2026", content: "anyone here using tailwind v4 yet?" },
-        { id: "gd2", authorId: "adhil", time: "3/9/26, 7:46 PM", content: "yeah, css-first config is so much nicer" },
-        { id: "gd3", authorId: "aditi", time: "3/9/26, 7:51 PM", content: "took me a day to migrate, worth it" },
+        {
+          id: "gd1",
+          authorId: "lumiere",
+          time: "3/9/26, 7:44 PM",
+          dayDivider: "March 9, 2026",
+          content: "anyone here using tailwind v4 yet?",
+        },
+        {
+          id: "gd2",
+          authorId: "adhil",
+          time: "3/9/26, 7:46 PM",
+          content: "yeah, css-first config is so much nicer",
+        },
+        {
+          id: "gd3",
+          authorId: "aditi",
+          time: "3/9/26, 7:51 PM",
+          content: "took me a day to migrate, worth it",
+        },
       ],
     },
     memberGroups: [
@@ -396,7 +455,12 @@ Services Offered:
           { id: "partners", name: "partners", kind: "announcement", unread: 2 },
           { id: "giveaways", name: "giveaways", kind: "announcement", unread: 1 },
           { id: "hall-of-fame", name: "hall-of-fame", kind: "announcement", unread: 1 },
-          { id: "port-forwarding", name: "port-forwarding-tutorial", kind: "announcement", unread: 6 },
+          {
+            id: "port-forwarding",
+            name: "port-forwarding-tutorial",
+            kind: "announcement",
+            unread: 6,
+          },
           { id: "clowns", name: "clowns", kind: "announcement", unread: 3 },
           { id: "activity-checks", name: "activity-checks", kind: "announcement", unread: 3 },
           { id: "welcome2", name: "welcome", kind: "text", unread: 1 },
@@ -483,7 +547,12 @@ Services Offered:
           dayDivider: "August 1, 2026",
           content: "how do server functions differ from api routes?",
         },
-        { id: "h2", authorId: "dev", time: "8/1/26, 11:26 AM", content: "typed RPC vs raw HTTP endpoints, basically" },
+        {
+          id: "h2",
+          authorId: "dev",
+          time: "8/1/26, 11:26 AM",
+          content: "typed RPC vs raw HTTP endpoints, basically",
+        },
       ],
     },
     memberGroups: [{ name: "Online", userIds: ["dev", "anish", "aditi"] }],
@@ -507,7 +576,13 @@ Services Offered:
     ],
     messages: {
       chat: [
-        { id: "mo1", authorId: "lemon", time: "7/30/26, 10:02 PM", dayDivider: "July 30, 2026", content: "queue up?" },
+        {
+          id: "mo1",
+          authorId: "lemon",
+          time: "7/30/26, 10:02 PM",
+          dayDivider: "July 30, 2026",
+          content: "queue up?",
+        },
         { id: "mo2", authorId: "venki", time: "7/30/26, 10:03 PM", content: "omw" },
       ],
     },
@@ -528,7 +603,13 @@ Services Offered:
     ],
     messages: {
       general: [
-        { id: "ms1", authorId: "andrew", time: "6/15/26, 3:00 PM", dayDivider: "June 15, 2026", content: "hello world" },
+        {
+          id: "ms1",
+          authorId: "andrew",
+          time: "6/15/26, 3:00 PM",
+          dayDivider: "June 15, 2026",
+          content: "hello world",
+        },
       ],
     },
     memberGroups: [{ name: "Online", userIds: ["andrew"] }],

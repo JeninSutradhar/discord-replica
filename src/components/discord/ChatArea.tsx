@@ -28,9 +28,7 @@ import {
 } from "lucide-react";
 
 function Toolbar({ dm }: { dm?: boolean }) {
-  const icons = dm
-    ? [Phone, Video, Pin, UserPlus, CircleUser]
-    : [Bell, Pin, Users];
+  const icons = dm ? [Phone, Video, Pin, UserPlus, CircleUser] : [Bell, Pin, Users];
   return (
     <div className="flex items-center gap-4">
       {icons.map((Icon, i) => (
@@ -47,7 +45,10 @@ function Toolbar({ dm }: { dm?: boolean }) {
           placeholder={dm ? "Search" : "Search"}
           className="h-6 w-[144px] rounded-[4px] bg-dc-rail px-1.5 pr-6 text-[14px] font-medium text-dc-normal placeholder:text-dc-muted focus:w-[240px] focus:outline-none"
         />
-        <Search className="pointer-events-none absolute top-1 right-1 h-4 w-4 text-dc-muted" strokeWidth={2.4} />
+        <Search
+          className="pointer-events-none absolute top-1 right-1 h-4 w-4 text-dc-muted"
+          strokeWidth={2.4}
+        />
       </div>
       <button type="button" className="text-dc-muted transition-colors hover:text-dc-normal">
         <Inbox className="h-6 w-6" strokeWidth={1.8} />
@@ -75,7 +76,9 @@ export function ChatHeader({
         {u ? (
           <>
             <Avatar src={u.avatar} alt={u.name} size={24} status={u.status} ring="var(--dc-chat)" />
-            <span className="truncate text-[16px] leading-5 font-semibold text-dc-header">{u.name}</span>
+            <span className="truncate text-[16px] leading-5 font-semibold text-dc-header">
+              {u.name}
+            </span>
             {u.tag && (
               <span className="rounded-[3px] bg-dc-divider px-1 text-[10px] leading-[14px] font-bold text-dc-header uppercase">
                 {u.tag.label}
@@ -110,15 +113,17 @@ export function ChatHeader({
 function MessageActions() {
   return (
     <div className="absolute -top-4 right-4 hidden items-center rounded-[4px] border border-black/10 bg-[#313338] shadow-[0_0_0_1px_rgba(30,31,34,0.6)] group-hover:flex">
-      {[Link2, MessageSquarePlus, Bookmark, Smile, Reply, Forward, MoreHorizontal].map((Icon, i) => (
-        <button
-          key={i}
-          type="button"
-          className="flex h-8 w-8 items-center justify-center text-dc-muted transition-colors hover:bg-dc-modifier-hover hover:text-dc-header"
-        >
-          <Icon className="h-5 w-5" strokeWidth={1.8} />
-        </button>
-      ))}
+      {[Link2, MessageSquarePlus, Bookmark, Smile, Reply, Forward, MoreHorizontal].map(
+        (Icon, i) => (
+          <button
+            key={i}
+            type="button"
+            className="flex h-8 w-8 items-center justify-center text-dc-muted transition-colors hover:bg-dc-modifier-hover hover:text-dc-header"
+          >
+            <Icon className="h-5 w-5" strokeWidth={1.8} />
+          </button>
+        ),
+      )}
     </div>
   );
 }
@@ -126,7 +131,10 @@ function MessageActions() {
 function Embed({ embed }: { embed: NonNullable<Message["embed"]> }) {
   return (
     <div className="mt-1 max-w-[520px] rounded-[4px] border-l-4 border-dc-blurple bg-[#2b2d31] px-4 py-3">
-      <a className="text-[16px] leading-5 font-semibold text-dc-link hover:underline" href={embed.url}>
+      <a
+        className="text-[16px] leading-5 font-semibold text-dc-link hover:underline"
+        href={embed.url}
+      >
         {embed.title}
       </a>
       <p className="mt-2 text-[14px] leading-[18px] text-dc-normal">{embed.description}</p>
@@ -136,7 +144,10 @@ function Embed({ embed }: { embed: NonNullable<Message["embed"]> }) {
 
 function renderContent(text: string) {
   return text.split("\n").map((line, i) => (
-    <p key={i} className="min-h-[1.375rem] text-[16px] leading-[1.375rem] whitespace-pre-wrap text-dc-normal">
+    <p
+      key={i}
+      className="min-h-[1.375rem] text-[16px] leading-[1.375rem] whitespace-pre-wrap text-dc-normal"
+    >
       {line.split(/(https?:\/\/\S+)/g).map((part, j) =>
         part.startsWith("http") ? (
           <a key={j} href={part} className="text-dc-link hover:underline">
@@ -159,7 +170,10 @@ function MessageRow({ m, grouped }: { m: Message; grouped: boolean }) {
         <div className="mb-0.5 flex items-center gap-1 pl-[56px] text-[14px] leading-[1.125rem] text-dc-muted">
           <span className="absolute left-[38px] mt-2 h-2 w-[34px] rounded-tl-[6px] border-t-2 border-l-2 border-[#4e5058]" />
           <Avatar src={getUser(m.reply.authorId).avatar} alt="" size={16} />
-          <span className="font-medium" style={{ color: getUser(m.reply.authorId).color ?? "#f2f3f5" }}>
+          <span
+            className="font-medium"
+            style={{ color: getUser(m.reply.authorId).color ?? "#f2f3f5" }}
+          >
             {getUser(m.reply.authorId).name}
           </span>
           <span className="truncate opacity-90">{m.reply.text}</span>
@@ -190,7 +204,9 @@ function MessageRow({ m, grouped }: { m: Message; grouped: boolean }) {
                   {author.tag.label}
                 </span>
               )}
-              <span className="text-[12px] leading-[1.375rem] font-medium text-dc-faint">{m.time}</span>
+              <span className="text-[12px] leading-[1.375rem] font-medium text-dc-faint">
+                {m.time}
+              </span>
             </div>
           )}
           {m.content && renderContent(m.content)}
