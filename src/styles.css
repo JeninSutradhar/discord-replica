@@ -19,6 +19,39 @@
  */
 
 @theme inline {
+  --font-sans: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --font-display: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "gg mono", "Roboto Mono", Consolas, "Courier New", monospace;
+
+  /* Discord surfaces */
+  --color-dc-tooltip: var(--dc-tooltip);
+  --color-dc-rail: var(--dc-rail);
+  --color-dc-sidebar: var(--dc-sidebar);
+  --color-dc-chat: var(--dc-chat);
+  --color-dc-members: var(--dc-members);
+  --color-dc-input: var(--dc-input);
+  --color-dc-modifier-hover: var(--dc-modifier-hover);
+  --color-dc-modifier-active: var(--dc-modifier-active);
+  --color-dc-modifier-selected: var(--dc-modifier-selected);
+  --color-dc-divider: var(--dc-divider);
+  --color-dc-elevated: var(--dc-elevated);
+
+  /* Discord text */
+  --color-dc-normal: var(--dc-normal);
+  --color-dc-muted: var(--dc-muted);
+  --color-dc-faint: var(--dc-faint);
+  --color-dc-header: var(--dc-header);
+  --color-dc-link: var(--dc-link);
+
+  /* Discord brand + status */
+  --color-dc-blurple: var(--dc-blurple);
+  --color-dc-blurple-hover: var(--dc-blurple-hover);
+  --color-dc-green: var(--dc-green);
+  --color-dc-yellow: var(--dc-yellow);
+  --color-dc-red: var(--dc-red);
+  --color-dc-grey: var(--dc-grey);
+  --color-dc-mention: var(--dc-mention);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -62,7 +95,34 @@
 }
 
 :root {
+  --dc-tooltip: #111214;
+  --dc-rail: #1e1f22;
+  --dc-sidebar: #2b2d31;
+  --dc-chat: #313338;
+  --dc-members: #2b2d31;
+  --dc-input: #383a40;
+  --dc-elevated: #1e1f22;
+  --dc-modifier-hover: rgba(78, 80, 88, 0.3);
+  --dc-modifier-active: rgba(78, 80, 88, 0.48);
+  --dc-modifier-selected: rgba(78, 80, 88, 0.6);
+  --dc-divider: #3f4147;
+
+  --dc-normal: #dbdee1;
+  --dc-muted: #949ba4;
+  --dc-faint: #80848e;
+  --dc-header: #f2f3f5;
+  --dc-link: #00a8fc;
+
+  --dc-blurple: #5865f2;
+  --dc-blurple-hover: #4752c4;
+  --dc-green: #23a55a;
+  --dc-yellow: #f0b232;
+  --dc-red: #f23f43;
+  --dc-grey: #80848e;
+  --dc-mention: rgba(88, 101, 242, 0.3);
+
   --radius: 0.625rem;
+
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(1 0 0);
@@ -140,5 +200,54 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+}
+
+@utility dc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--dc-elevated) transparent;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--dc-elevated);
+    border-radius: 4px;
+  }
+  &::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+}
+
+@utility dc-scroll-fat {
+  scrollbar-width: auto;
+  scrollbar-color: var(--dc-elevated) var(--dc-sidebar);
+
+  &::-webkit-scrollbar {
+    width: 16px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--dc-elevated);
+    border: 4px solid transparent;
+    background-clip: padding-box;
+    border-radius: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background-color: transparent;
   }
 }
