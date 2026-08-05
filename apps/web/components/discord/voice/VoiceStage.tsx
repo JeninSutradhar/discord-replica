@@ -1,14 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  Room,
-  RoomEvent,
-  Track,
-  type RemoteTrack,
-  type RemoteTrackPublication,
-  type RemoteParticipant,
-} from "livekit-client";
 import type { Server } from "@/lib/discord-data";
 import { getUser } from "@/lib/discord-data";
 import { useDiscordApp } from "@/lib/discord-app-context";
@@ -16,101 +7,26 @@ import { Avatar, ChannelIcon } from "../primitives";
 import { PhoneOff, ScreenShare, Video, Mic, MicOff, Headphones, HeadphoneOff } from "lucide-react";
 
 export function VoiceStage({ server, channelId }: { server: Server; channelId: string }) {
-  const { leaveVoice, muted, deafened, setMuted, setDeafened, joinVoice, voiceChannel, me } =
-    useDiscordApp();
+  const {
+    leaveVoice,
+    muted,
+    deafened,
+    setMuted,
+    setDeafened,
+    joinVoice,
+    voiceChannel,
+    voiceLinkStatus,
+    voiceError,
+    voiceRemoteIds,
+    me,
+  } = useDiscordApp();
   const channel = server.groups.flatMap((g) => g.channels).find((c) => c.id === channelId);
-  const connected = voiceChannel?.serverId === server.id && voiceChannel.channelId === channelId;
-  const [error, setError] = useState<string | null>(null);
-  const [room, setRoom] = useState<Room | null>(null);
-  const [remoteIds, setRemoteIds] = useState<string[]>([]);
+  const connected =
+    voiceChannel?.serverId === server.id && voiceChannel.channelId === channelId;
 
-  useEffect(() => {
-    if (!connected) return;
-    let cancelled = false;
-    let active: Room | null = null;
-
-    void (async () => {
-      setError(null);
-      const sessionId = crypto.randomUUID();
-      await fetch(`/api/v1/servers/${server.id}/voice-state/me`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          channel_id: channelId,
-          session_id: sessionId,
-          self_mute: muted,
-          self_deaf: deafened,
-        }),
-      });
-
-      const tokRes = await fetch("/api/v1/voice/livekit-token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ server_id: server.id, channel_id: channelId }),
-      });
-      const tokJson = await tokRes.json().catch(() => ({}));
-      if (!tokRes.ok) {
-        if (!cancelled) {
-          setError(
-            tokJson.error?.message ??
-              "LiveKit is not configured. Set LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET.",
-          );
-        }
-        return;
-      }
-
-      const r = new Room();
-      active = r;
-      const onTrack = (
-        track: RemoteTrack,
-        _pub: RemoteTrackPublication,
-        participant: RemoteParticipant,
-      ) => {
-        if (track.kind === Track.Kind.Audio) {
-          const el = track.attach();
-          el.dataset.lk = participant.identity;
-          document.body.appendChild(el);
-        }
-        setRemoteIds((prev) =>
-          prev.includes(participant.identity) ? prev : [...prev, participant.identity],
-        );
-      };
-      r.on(RoomEvent.TrackSubscribed, onTrack);
-      r.on(RoomEvent.ParticipantDisconnected, (p) => {
-        setRemoteIds((prev) => prev.filter((id) => id !== p.identity));
-      });
-
-      try {
-        await r.connect(tokJson.data.url, tokJson.data.token);
-        await r.localParticipant.setMicrophoneEnabled(!muted);
-        if (!cancelled) setRoom(r);
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to connect to LiveKit");
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      document.querySelectorAll("audio[data-lk]").forEach((el) => el.remove());
-      void active?.disconnect();
-      void fetch(`/api/v1/servers/${server.id}/voice-state/me`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channel_id: null }),
-      });
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- join once per connection
-  }, [connected, server.id, channelId]);
-
-  useEffect(() => {
-    if (!room) return;
-    void room.localParticipant.setMicrophoneEnabled(!muted && !deafened);
-  }, [room, muted, deafened]);
-
-  const participants = [
-    me?.id ?? "me",
-    ...remoteIds.filter((id) => id !== me?.id),
-  ];
+  const participants = connected
+    ? [me?.id ?? "me", ...voiceRemoteIds.filter((id) => id !== me?.id)]
+    : [];
 
   if (!connected) {
     return (
@@ -135,16 +51,26 @@ export function VoiceStage({ server, channelId }: { server: Server; channelId: s
         <ChannelIcon kind="voice" className="text-dc-muted" />
         <span className="font-semibold text-dc-header">{channel?.name}</span>
         <span className="text-dc-muted">/ {server.name}</span>
+        {voiceLinkStatus === "connecting" ? (
+          <span className="ml-2 text-[12px] text-dc-muted">Connecting…</span>
+        ) : null}
+        {voiceLinkStatus === "connected" ? (
+          <span className="ml-2 text-[12px] text-dc-green">Live</span>
+        ) : null}
       </header>
-      {error ? (
-        <p className="px-4 py-2 text-[13px] text-dc-red">{error}</p>
+      {voiceError ? (
+        <p className="px-4 py-2 text-[13px] text-dc-red">{voiceError}</p>
       ) : null}
       <div className="flex flex-1 flex-wrap content-center items-center justify-center gap-6 p-8">
         {participants.map((id) => {
           const u = getUser(id);
           return (
             <div key={id} className="flex flex-col items-center gap-2">
-              <div className="rounded-full p-1 ring-2 ring-dc-green">
+              <div
+                className={`rounded-full p-1 ring-2 ${
+                  voiceLinkStatus === "connected" ? "ring-dc-green" : "ring-dc-muted"
+                }`}
+              >
                 <Avatar src={u.avatar} alt={u.name} size={80} status={u.status} />
               </div>
               <span className="text-[14px] font-semibold text-dc-header">{u.name}</span>
@@ -167,18 +93,23 @@ export function VoiceStage({ server, channelId }: { server: Server; channelId: s
         >
           {deafened ? <HeadphoneOff className="h-5 w-5" /> : <Headphones className="h-5 w-5" />}
         </button>
-        <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1e1f22] text-dc-header">
+        <button
+          type="button"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1e1f22] text-dc-header"
+          title="Video (coming soon)"
+        >
           <Video className="h-5 w-5" />
         </button>
-        <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1e1f22] text-dc-header">
+        <button
+          type="button"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1e1f22] text-dc-header"
+          title="Screen share (coming soon)"
+        >
           <ScreenShare className="h-5 w-5" />
         </button>
         <button
           type="button"
-          onClick={() => {
-            void room?.disconnect();
-            leaveVoice();
-          }}
+          onClick={() => leaveVoice()}
           className="flex h-10 w-10 items-center justify-center rounded-full bg-dc-red text-white"
         >
           <PhoneOff className="h-5 w-5" />

@@ -34,6 +34,8 @@ export type ModalKind =
   | "create-group-dm"
   | null;
 
+export type VoiceLinkStatus = "idle" | "connecting" | "connected" | "error";
+
 type DiscordAppState = {
   servers: Server[];
   serversLoading: boolean;
@@ -41,6 +43,9 @@ type DiscordAppState = {
   deafened: boolean;
   membersOpen: boolean;
   voiceChannel: { serverId: string; channelId: string } | null;
+  voiceLinkStatus: VoiceLinkStatus;
+  voiceError: string | null;
+  voiceRemoteIds: string[];
   profileUserId: string | null;
   modal: ModalKind;
   replyTo: { messageId: string; authorId: string; text: string } | null;
@@ -64,6 +69,9 @@ type DiscordAppApi = DiscordAppState & {
   toggleMembers: () => void;
   joinVoice: (serverId: string, channelId: string) => void;
   leaveVoice: () => void;
+  setVoiceLinkStatus: (s: VoiceLinkStatus) => void;
+  setVoiceError: (e: string | null) => void;
+  setVoiceRemoteIds: (ids: string[] | ((prev: string[]) => string[])) => void;
   openProfile: (userId: string | null) => void;
   openModal: (modal: ModalKind) => void;
   closeModal: () => void;
@@ -96,6 +104,9 @@ export function DiscordAppProvider({
   const [deafened, setDeafened] = useState(false);
   const [membersOpen, setMembersOpen] = useState(true);
   const [voiceChannel, setVoiceChannel] = useState<DiscordAppState["voiceChannel"]>(null);
+  const [voiceLinkStatus, setVoiceLinkStatus] = useState<VoiceLinkStatus>("idle");
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [voiceRemoteIds, setVoiceRemoteIds] = useState<string[]>([]);
   const [profileUserId, openProfile] = useState<string | null>(null);
   const [modal, setModal] = useState<ModalKind>(null);
   const [replyTo, setReplyTo] = useState<DiscordAppState["replyTo"]>(null);
@@ -184,9 +195,16 @@ export function DiscordAppProvider({
   }, [refreshServers]);
 
   const joinVoice = useCallback((serverId: string, channelId: string) => {
+    setVoiceError(null);
+    setVoiceLinkStatus("connecting");
     setVoiceChannel({ serverId, channelId });
   }, []);
-  const leaveVoice = useCallback(() => setVoiceChannel(null), []);
+  const leaveVoice = useCallback(() => {
+    setVoiceChannel(null);
+    setVoiceLinkStatus("idle");
+    setVoiceError(null);
+    setVoiceRemoteIds([]);
+  }, []);
 
   const value = useMemo<DiscordAppApi>(
     () => ({
@@ -196,6 +214,9 @@ export function DiscordAppProvider({
       deafened,
       membersOpen,
       voiceChannel,
+      voiceLinkStatus,
+      voiceError,
+      voiceRemoteIds,
       profileUserId,
       modal,
       replyTo,
@@ -216,6 +237,9 @@ export function DiscordAppProvider({
       toggleMembers: () => setMembersOpen((v) => !v),
       joinVoice,
       leaveVoice,
+      setVoiceLinkStatus,
+      setVoiceError,
+      setVoiceRemoteIds,
       openProfile,
       openModal: (m) => setModal(m),
       closeModal: () => {
@@ -249,6 +273,9 @@ export function DiscordAppProvider({
       deafened,
       membersOpen,
       voiceChannel,
+      voiceLinkStatus,
+      voiceError,
+      voiceRemoteIds,
       profileUserId,
       modal,
       replyTo,

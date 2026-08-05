@@ -199,6 +199,8 @@ export function UserPanel() {
     setMuted,
     setDeafened,
     voiceChannel,
+    voiceLinkStatus,
+    voiceError,
     leaveVoice,
     servers,
     openModal,
@@ -223,6 +225,21 @@ export function UserPanel() {
     .flatMap((g) => g.channels)
     .find((c) => c.id === voiceChannel?.channelId);
 
+  const voiceStatusLabel =
+    voiceLinkStatus === "connecting"
+      ? "Voice Connecting…"
+      : voiceLinkStatus === "error"
+        ? "Voice Error"
+        : voiceLinkStatus === "connected"
+          ? "Voice Connected"
+          : "Voice Connecting…";
+  const voiceStatusColor =
+    voiceLinkStatus === "connected"
+      ? "text-dc-green"
+      : voiceLinkStatus === "error"
+        ? "text-dc-red"
+        : "text-dc-muted";
+
   useEffect(() => {
     if (!menuOpen) return;
     const onDoc = (e: MouseEvent) => {
@@ -244,11 +261,16 @@ export function UserPanel() {
       {voiceChannel && voiceCh && (
         <div className="border-b border-black/20 px-2 py-2">
           <div className="flex items-center gap-2 px-1">
-            <Signal className="h-4 w-4 text-dc-green" strokeWidth={2} />
+            <Signal
+              className={`h-4 w-4 ${voiceStatusColor}`}
+              strokeWidth={2}
+            />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-semibold text-dc-green">Voice Connected</p>
+              <p className={`truncate text-[14px] font-semibold ${voiceStatusColor}`}>
+                {voiceStatusLabel}
+              </p>
               <p className="truncate text-[12px] text-dc-muted">
-                {voiceCh.name} / {voiceServer?.name}
+                {voiceError ?? `${voiceCh.name} / ${voiceServer?.name}`}
               </p>
             </div>
             <button

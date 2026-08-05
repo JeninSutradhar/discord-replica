@@ -8,6 +8,7 @@ import { setMe, type User } from "@/lib/discord-data";
 import { ServerRail } from "./ServerRail";
 import { ModalHost } from "./modals/ModalHost";
 import { ServerMenu } from "./modals/ServerMenu";
+import { VoiceConnection } from "@/features/voice/VoiceConnection";
 
 function TitleBar() {
   const { servers, openModal } = useDiscordApp();
@@ -105,6 +106,7 @@ function AppChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-dc-rail text-dc-normal" data-dc-app>
+      <VoiceConnection />
       <ServerRail />
       <div className="flex min-w-0 flex-1 flex-col">
         <TitleBar />

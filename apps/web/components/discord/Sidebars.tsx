@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { getUser, type Server } from "@/lib/discord-data";
 import { useDiscordApp } from "@/lib/discord-app-context";
 import { useDmList } from "@/features/dms/useDmList";
+import { useVoiceStates } from "@/features/voice/useVoiceStates";
 import { Avatar, ChannelIcon, UnreadBadge } from "./primitives";
 import {
   ChevronDown,
@@ -19,6 +20,7 @@ import {
   ChevronRight,
   Search,
   Settings,
+  MicOff,
 } from "lucide-react";
 
 export function DmSidebar({ activeDm, activeNav }: { activeDm?: string; activeNav?: string }) {
@@ -155,9 +157,11 @@ export function ServerSidebar({
   server: Server;
   activeChannel: string;
 }) {
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const { openModal, openInvite, openCreateChannel, openChannelSettings, joinVoice, voiceChannel } =
     useDiscordApp();
+  const voiceStates = useVoiceStates(server.id);
   const memberCount =
     server.memberCount ??
     server.memberGroups.reduce((n, g) => n + g.userIds.length, 0);
@@ -258,33 +262,57 @@ export function ServerSidebar({
                   const inVoice =
                     voiceChannel?.serverId === server.id && voiceChannel.channelId === c.id;
                   if (c.kind === "voice") {
+                    const occupants = voiceStates.filter((v) => v.channel_id === c.id);
                     return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => joinVoice(server.id, c.id)}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          openChannelSettings(c.id);
-                        }}
-                        className={cn(
-                          "group mb-0.5 flex h-8 w-full items-center gap-1.5 rounded-[4px] px-2 transition-colors",
-                          inVoice
-                            ? "bg-dc-modifier-selected text-dc-header"
-                            : "text-dc-muted hover:bg-dc-modifier-hover hover:text-dc-normal",
-                        )}
-                      >
-                        <ChannelIcon kind="voice" className="text-dc-faint" />
-                        <span className="truncate text-[16px] leading-5 font-medium">{c.name}</span>
-                        <Settings
-                          className="ml-auto hidden h-3.5 w-3.5 text-dc-muted group-hover:block"
-                          strokeWidth={2}
-                          onClick={(e) => {
-                            e.stopPropagation();
+                      <div key={c.id} className="mb-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            joinVoice(server.id, c.id);
+                            router.push(`/channels/${server.id}/${c.id}`);
+                          }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
                             openChannelSettings(c.id);
                           }}
-                        />
-                      </button>
+                          className={cn(
+                            "group flex h-8 w-full items-center gap-1.5 rounded-[4px] px-2 transition-colors",
+                            inVoice
+                              ? "bg-dc-modifier-selected text-dc-header"
+                              : "text-dc-muted hover:bg-dc-modifier-hover hover:text-dc-normal",
+                          )}
+                        >
+                          <ChannelIcon kind="voice" className="text-dc-faint" />
+                          <span className="truncate text-[16px] leading-5 font-medium">{c.name}</span>
+                          <Settings
+                            className="ml-auto hidden h-3.5 w-3.5 text-dc-muted group-hover:block"
+                            strokeWidth={2}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openChannelSettings(c.id);
+                            }}
+                          />
+                        </button>
+                        {occupants.length > 0 ? (
+                          <ul className="mt-0.5 mb-1 ml-8 space-y-0.5">
+                            {occupants.map((v) => {
+                              const u = getUser(v.user_id);
+                              return (
+                                <li
+                                  key={v.user_id}
+                                  className="flex h-6 items-center gap-2 truncate text-[13px] text-dc-muted"
+                                >
+                                  <Avatar src={u.avatar} alt={u.name} size={20} status={u.status} />
+                                  <span className="truncate">{u.name}</span>
+                                  {(v.self_mute || v.mute) && (
+                                    <MicOff className="ml-auto h-3 w-3 shrink-0 text-dc-red" />
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null}
+                      </div>
                     );
                   }
                   return (
