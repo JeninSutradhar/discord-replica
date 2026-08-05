@@ -1,0 +1,261 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Discord brand fonts from Discord-Fonts_121624 */
+@font-face {
+  font-family: "gg sans";
+  src: url("/fonts/gg-sans/ggsans-Normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg sans";
+  src: url("/fonts/gg-sans/ggsans-NormalItalic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg sans";
+  src: url("/fonts/gg-sans/ggsans-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg sans";
+  src: url("/fonts/gg-sans/ggsans-MediumItalic.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg sans";
+  src: url("/fonts/gg-sans/ggsans-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg sans";
+  src: url("/fonts/gg-sans/ggsans-SemiBoldItalic.woff2") format("woff2");
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg sans";
+  src: url("/fonts/gg-sans/ggsans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg sans";
+  src: url("/fonts/gg-sans/ggsans-BoldItalic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg sans";
+  src: url("/fonts/gg-sans/ggsans-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg sans";
+  src: url("/fonts/gg-sans/ggsans-ExtraBoldItalic.woff2") format("woff2");
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg mono";
+  src: url("/fonts/gg-sans/ggsansmono-Normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "gg mono";
+  src: url("/fonts/gg-sans/ggsansmono-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ABC Ginto Nord";
+  src: url("/fonts/ginto-nord/ABCGintoDiscordNord-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ABC Ginto Nord";
+  src: url("/fonts/ginto-nord/ABCGintoDiscordNord-BoldItalic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ABC Ginto Nord";
+  src: url("/fonts/ginto-nord/ABCGintoDiscordNord-BlackItalic.woff2") format("woff2");
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@theme inline {
+  --font-sans: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --font-display: "ABC Ginto Nord", "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial,
+    sans-serif;
+  --font-mono: "gg mono", "Roboto Mono", Consolas, "Courier New", monospace;
+
+  --color-dc-tooltip: var(--dc-tooltip);
+  --color-dc-rail: var(--dc-rail);
+  --color-dc-sidebar: var(--dc-sidebar);
+  --color-dc-chat: var(--dc-chat);
+  --color-dc-members: var(--dc-members);
+  --color-dc-input: var(--dc-input);
+  --color-dc-modifier-hover: var(--dc-modifier-hover);
+  --color-dc-modifier-active: var(--dc-modifier-active);
+  --color-dc-modifier-selected: var(--dc-modifier-selected);
+  --color-dc-divider: var(--dc-divider);
+  --color-dc-elevated: var(--dc-elevated);
+
+  --color-dc-normal: var(--dc-normal);
+  --color-dc-muted: var(--dc-muted);
+  --color-dc-faint: var(--dc-faint);
+  --color-dc-header: var(--dc-header);
+  --color-dc-link: var(--dc-link);
+
+  --color-dc-blurple: var(--dc-blurple);
+  --color-dc-blurple-hover: var(--dc-blurple-hover);
+  --color-dc-green: var(--dc-green);
+  --color-dc-yellow: var(--dc-yellow);
+  --color-dc-red: var(--dc-red);
+  --color-dc-grey: var(--dc-grey);
+  --color-dc-mention: var(--dc-mention);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --dc-tooltip: #111214;
+  --dc-rail: #1e1f22;
+  --dc-sidebar: #2b2d31;
+  --dc-chat: #313338;
+  --dc-members: #2b2d31;
+  --dc-input: #383a40;
+  --dc-elevated: #1e1f22;
+  --dc-modifier-hover: rgba(78, 80, 88, 0.3);
+  --dc-modifier-active: rgba(78, 80, 88, 0.48);
+  --dc-modifier-selected: rgba(78, 80, 88, 0.6);
+  --dc-divider: #3f4147;
+
+  --dc-normal: #dbdee1;
+  --dc-muted: #949ba4;
+  --dc-faint: #80848e;
+  --dc-header: #f2f3f5;
+  --dc-link: #00a8fc;
+
+  --dc-blurple: #5865f2;
+  --dc-blurple-hover: #4752c4;
+  --dc-green: #23a55a;
+  --dc-yellow: #f0b232;
+  --dc-red: #f23f43;
+  --dc-grey: #80848e;
+  --dc-mention: rgba(88, 101, 242, 0.3);
+
+  --radius: 0.625rem;
+
+  --background: #313338;
+  --foreground: #dbdee1;
+  --card: #2b2d31;
+  --card-foreground: #dbdee1;
+  --popover: #111214;
+  --popover-foreground: #dbdee1;
+  --primary: #5865f2;
+  --primary-foreground: #ffffff;
+  --secondary: #4e5058;
+  --secondary-foreground: #dbdee1;
+  --muted: #4e5058;
+  --muted-foreground: #949ba4;
+  --accent: #4e5058;
+  --accent-foreground: #dbdee1;
+  --destructive: #f23f43;
+  --destructive-foreground: #ffffff;
+  --border: #3f4147;
+  --input: #1e1f22;
+  --ring: #5865f2;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body:has([data-dc-app]) {
+    overflow: hidden;
+  }
+}
+
+@utility dc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--dc-elevated) transparent;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--dc-elevated);
+    border-radius: 4px;
+  }
+  &::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+}

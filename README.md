@@ -21,9 +21,26 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
+### Production app (Next.js + Supabase) — Phases 0–15
+
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
+cd apps/web
+cp .env.example .env.local   # fill Supabase keys from dashboard
 npm i
-npm run dev
+npm run dev                  # http://localhost:3001
 ```
+
+**Phase status:** 0–15 shipped on the current Supabase project (`zvwvjvsedracyxzbqcnd`) — core product plus backlog MVPs (transfer/timeouts, group DMs, threads, emoji/webhooks, LiveKit voice, AutoMod, bots, free Nitro, widgets).
+
+Docs: [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). App README (env, auth redirects, Vercel): [`apps/web/README.md`](apps/web/README.md).
+
+### Prototype (TanStack Start, mock data)
+
+In-memory UI only — messages disappear on refresh.
+
+```sh
+npm i
+npm run dev:prototype   # http://localhost:8080
+```
+
+Live messaging (Phase 3+) is in **`apps/web`** on **http://localhost:3001**. From the repo root, `npm run dev` starts that app.

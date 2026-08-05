@@ -16,6 +16,18 @@ dist-ssr
 .nitro
 *.local
 
+# Next.js (apps/web)
+apps/web/.next/
+apps/web/out/
+apps/web/.vercel/
+
+# Env secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+!apps/web/.env.example
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars

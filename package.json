@@ -4,12 +4,16 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
+    "dev": "npm run dev --prefix apps/web",
+    "dev:prototype": "vite dev",
+    "build": "npm run build --prefix apps/web",
+    "build:prototype": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "lint": "eslint .",
-    "format": "prettier --write ."
+    "lint": "npm run lint --prefix apps/web",
+    "typecheck": "npm run typecheck --prefix apps/web",
+    "format": "prettier --write .",
+    "seed": "node apps/web/scripts/seed-discord.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

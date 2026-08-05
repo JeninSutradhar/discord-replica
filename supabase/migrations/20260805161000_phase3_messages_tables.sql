@@ -1,0 +1,2 @@
+-- See remote apply: phase3_messages_tables + phase3_messages_rls_realtime
+-- messages, channel_read_states, soft_delete_message, bump last_message_id, RLS, realtime publication

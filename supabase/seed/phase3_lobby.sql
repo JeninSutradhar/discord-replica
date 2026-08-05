@@ -1,0 +1,4 @@
+-- Applied remotely via MCP. Seeded server "Lobby" for Phase 3 demo.
+-- Members: jenintest… (owner) + rlstest…
+-- Text channel #general with welcome + ~25 older messages for pagination.
+-- Frontend: open Lobby from the server rail after login.

@@ -1,0 +1,26 @@
+/** Discord-style permission bitfield constants */
+export const Permission = {
+  CREATE_INSTANT_INVITE: 0,
+  KICK_MEMBERS: 1,
+  BAN_MEMBERS: 2,
+  ADMINISTRATOR: 3,
+  MANAGE_CHANNELS: 4,
+  MANAGE_SERVER: 5,
+  ADD_REACTIONS: 6,
+  VIEW_AUDIT_LOG: 7,
+  VIEW_CHANNEL: 10,
+  SEND_MESSAGES: 11,
+  MANAGE_MESSAGES: 13,
+  READ_MESSAGE_HISTORY: 16,
+  CONNECT: 20,
+  MANAGE_NICKNAMES: 27,
+  MANAGE_ROLES: 28,
+  MANAGE_WEBHOOKS: 29,
+  MANAGE_THREADS: 34,
+  CREATE_PUBLIC_THREADS: 35,
+  CREATE_PRIVATE_THREADS: 36,
+  SEND_MESSAGES_IN_THREADS: 38,
+  MODERATE_MEMBERS: 40,
+} as const;
+
+export type PermissionBit = (typeof Permission)[keyof typeof Permission];
