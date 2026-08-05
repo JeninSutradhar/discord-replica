@@ -95,7 +95,34 @@
 }
 
 :root {
+  --dc-tooltip: #111214;
+  --dc-rail: #1e1f22;
+  --dc-sidebar: #2b2d31;
+  --dc-chat: #313338;
+  --dc-members: #2b2d31;
+  --dc-input: #383a40;
+  --dc-elevated: #1e1f22;
+  --dc-modifier-hover: rgba(78, 80, 88, 0.3);
+  --dc-modifier-active: rgba(78, 80, 88, 0.48);
+  --dc-modifier-selected: rgba(78, 80, 88, 0.6);
+  --dc-divider: #3f4147;
+
+  --dc-normal: #dbdee1;
+  --dc-muted: #949ba4;
+  --dc-faint: #80848e;
+  --dc-header: #f2f3f5;
+  --dc-link: #00a8fc;
+
+  --dc-blurple: #5865f2;
+  --dc-blurple-hover: #4752c4;
+  --dc-green: #23a55a;
+  --dc-yellow: #f0b232;
+  --dc-red: #f23f43;
+  --dc-grey: #80848e;
+  --dc-mention: rgba(88, 101, 242, 0.3);
+
   --radius: 0.625rem;
+
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(1 0 0);
