@@ -38,11 +38,61 @@ function flatten(data: InfiniteData<MessagesPage> | undefined): MessageDto[] {
     .flatMap((p) => p.data);
 }
 
+/** Newest messages live in pages[0] (API returns ascending after reverse). */
+function upsertMessage(
+  old: InfiniteData<MessagesPage> | undefined,
+  message: MessageDto,
+): InfiniteData<MessagesPage> {
+  if (!old || old.pages.length === 0) {
+    return { pages: [{ data: [message] }], pageParams: [undefined] };
+  }
+
+  let replaced = false;
+  const pages = old.pages.map((page) => {
+    const data = page.data.map((m) => {
+      if (m.id === message.id || (message.nonce && m.nonce === message.nonce)) {
+        replaced = true;
+        return message;
+      }
+      return m;
+    });
+    return { ...page, data };
+  });
+
+  if (replaced) return { ...old, pages };
+
+  // Drop any optimistic twin with same nonce
+  const cleaned = pages.map((page) => ({
+    ...page,
+    data: page.data.filter((m) => !(message.nonce && m.nonce === message.nonce && m.id !== message.id)),
+  }));
+
+  const [first, ...rest] = cleaned;
+  return {
+    ...old,
+    pages: [{ ...first, data: [...first.data, message] }, ...rest],
+  };
+}
+
+function removeMessage(
+  old: InfiniteData<MessagesPage> | undefined,
+  id: string,
+): InfiniteData<MessagesPage> | undefined {
+  if (!old) return old;
+  return {
+    ...old,
+    pages: old.pages.map((p) => ({
+      data: p.data.filter((m) => m.id !== id && m.nonce !== id),
+    })),
+  };
+}
+
 export function useChannelMessages(channelId: string | undefined) {
   const queryClient = useQueryClient();
-  const { replyTo, setReplyTo } = useDiscordApp();
+  const { replyTo, setReplyTo, me } = useDiscordApp();
   const queryKey = useMemo(() => ["messages", channelId] as const, [channelId]);
   const stickBottom = useRef(true);
+  const lastReadId = useRef<string | null>(null);
 
   const query = useInfiniteQuery({
     queryKey,
@@ -50,44 +100,30 @@ export function useChannelMessages(channelId: string | undefined) {
     queryFn: ({ pageParam }) => fetchMessages(channelId!, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.data.length ? last.data[0]?.id : undefined),
+    staleTime: 15_000,
   });
 
   const dtos = flatten(query.data);
   const messages: Message[] = useMemo(() => toUiMessages(dtos), [dtos]);
+  const latestId = dtos[dtos.length - 1]?.id;
 
   useEffect(() => {
-    const latest = dtos[dtos.length - 1];
-    if (!channelId || !latest) return;
+    if (!channelId || !latestId || lastReadId.current === latestId) return;
+    lastReadId.current = latestId;
     void fetch(`/api/v1/channels/${channelId}/read`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message_id: latest.id }),
+      body: JSON.stringify({ message_id: latestId }),
     });
-  }, [channelId, dtos]);
+  }, [channelId, latestId]);
 
   useEffect(() => {
     if (!channelId) return;
     const supabase = createClient();
     const filter = `channel_id=eq.${channelId}`;
 
-    const applyRow = (row: MessageRow) => {
-      if (row.deleted_at) {
-        queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
-          if (!old) return old;
-          return {
-            ...old,
-            pages: old.pages.map((p) => ({
-              data: p.data.filter((m) => m.id !== row.id),
-            })),
-          };
-        });
-        return;
-      }
-      void queryClient.invalidateQueries({ queryKey });
-    };
-
     const sub = supabase
-      .channel(`lovable-messages:${channelId}`)
+      .channel(`messages:${channelId}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "messages", filter },
@@ -95,18 +131,49 @@ export function useChannelMessages(channelId: string | undefined) {
           if (payload.eventType === "DELETE") {
             const id = (payload.old as { id?: string }).id;
             if (!id) return;
+            queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) =>
+              removeMessage(old, id),
+            );
+            return;
+          }
+
+          const row = payload.new as MessageRow;
+          if (row.deleted_at) {
+            queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) =>
+              removeMessage(old, row.id),
+            );
+            return;
+          }
+
+          // Soft patch for remote inserts/edits; enrichment (reactions/attachments) via light refetch only when needed
+          if (payload.eventType === "UPDATE") {
             queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
               if (!old) return old;
               return {
                 ...old,
                 pages: old.pages.map((p) => ({
-                  data: p.data.filter((m) => m.id !== id),
+                  data: p.data.map((m) =>
+                    m.id === row.id
+                      ? {
+                          ...m,
+                          content: row.content,
+                          edited_timestamp: row.edited_at,
+                          pinned: row.pinned,
+                        }
+                      : m,
+                  ),
                 })),
               };
             });
             return;
           }
-          applyRow(payload.new as MessageRow);
+
+          // INSERT from another client — invalidate once to get author enrichment
+          // Skip if we already have this id (our optimistic/confirmed send)
+          const existing = queryClient.getQueryData<InfiniteData<MessagesPage>>(queryKey);
+          const known = existing?.pages.some((p) => p.data.some((m) => m.id === row.id));
+          if (known) return;
+          void queryClient.invalidateQueries({ queryKey });
         },
       )
       .on(
@@ -124,24 +191,78 @@ export function useChannelMessages(channelId: string | undefined) {
   }, [channelId, queryClient, queryKey]);
 
   const send = useMutation({
-    mutationFn: async (payload: SendPayload) => {
+    mutationFn: async (vars: SendPayload & { nonce: string }) => {
       const res = await fetch(`/api/v1/channels/${channelId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          content: payload.content,
-          attachment_media_ids: payload.attachment_media_ids ?? [],
+          content: vars.content,
+          attachment_media_ids: vars.attachment_media_ids ?? [],
           reply_to_id: replyTo?.messageId ?? null,
-          nonce: crypto.randomUUID(),
+          nonce: vars.nonce,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error?.message ?? "Send failed");
       return json.data as MessageDto;
     },
-    onSuccess: () => {
+    onMutate: async (vars) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<InfiniteData<MessagesPage>>(queryKey);
+
+      const optimistic: MessageDto = {
+        id: `temp:${vars.nonce}`,
+        channel_id: channelId!,
+        author: me
+          ? {
+              id: me.id,
+              username: me.tag?.label ?? me.name,
+              display_name: me.name,
+              avatar_url: me.avatar || null,
+              banner_url: null,
+              bio: null,
+              pronouns: null,
+              accent_color: me.color ?? null,
+              status: me.status === "offline" ? "invisible" : me.status,
+              custom_status: null,
+              custom_status_emoji: null,
+              custom_status_expires_at: null,
+              premium_type: 0,
+              created_at: new Date().toISOString(),
+            }
+          : null,
+        type: replyTo ? "reply" : "default",
+        content: vars.content,
+        timestamp: new Date().toISOString(),
+        edited_timestamp: null,
+        tts: false,
+        mention_everyone: false,
+        mentions: [],
+        mention_roles: [],
+        attachments: [],
+        embeds: [],
+        reactions: [],
+        pinned: false,
+        message_reference: replyTo ? { message_id: replyTo.messageId } : null,
+        flags: 0,
+        nonce: vars.nonce,
+      };
+
+      queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) =>
+        upsertMessage(old, optimistic),
+      );
       setReplyTo(null);
-      void queryClient.invalidateQueries({ queryKey });
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) {
+        queryClient.setQueryData(queryKey, ctx.previous);
+      }
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) =>
+        upsertMessage(old, data),
+      );
     },
   });
 
@@ -157,26 +278,59 @@ export function useChannelMessages(channelId: string | undefined) {
       send.mutate({
         content: payload.content.trim(),
         attachment_media_ids: payload.attachment_media_ids,
+        nonce: crypto.randomUUID(),
       });
     },
     [channelId, send],
   );
 
   const toggleReaction = useCallback(
-    async (messageId: string, emoji: string, me: boolean) => {
+    async (messageId: string, emoji: string, meReacted: boolean) => {
       if (!channelId) return;
       const enc = encodeURIComponent(emoji);
       const url = `/api/v1/channels/${channelId}/messages/${messageId}/reactions/${enc}/@me`;
+
+      // Optimistic reaction toggle
+      queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((p) => ({
+            data: p.data.map((m) => {
+              if (m.id !== messageId) return m;
+              const reactions = [...m.reactions];
+              const idx = reactions.findIndex((r) => r.emoji === emoji);
+              if (meReacted) {
+                if (idx >= 0) {
+                  const next = { ...reactions[idx], count: reactions[idx].count - 1, me: false };
+                  if (next.count <= 0) reactions.splice(idx, 1);
+                  else reactions[idx] = next;
+                }
+              } else if (idx >= 0) {
+                reactions[idx] = {
+                  ...reactions[idx],
+                  count: reactions[idx].count + 1,
+                  me: true,
+                };
+              } else {
+                reactions.push({ emoji, count: 1, me: true });
+              }
+              return { ...m, reactions };
+            }),
+          })),
+        };
+      });
+
       const res = await fetch(url, {
-        method: me ? "DELETE" : "PUT",
-        headers: me ? undefined : { "Content-Type": "application/json" },
-        body: me ? undefined : "{}",
+        method: meReacted ? "DELETE" : "PUT",
+        headers: meReacted ? undefined : { "Content-Type": "application/json" },
+        body: meReacted ? undefined : "{}",
       });
       if (!res.ok) {
+        void queryClient.invalidateQueries({ queryKey });
         const json = await res.json().catch(() => ({}));
         throw new Error(json.error?.message ?? "Reaction failed");
       }
-      void queryClient.invalidateQueries({ queryKey });
     },
     [channelId, queryClient, queryKey],
   );
@@ -191,7 +345,15 @@ export function useChannelMessages(channelId: string | undefined) {
         const json = await res.json().catch(() => ({}));
         throw new Error(json.error?.message ?? "Pin failed");
       }
-      void queryClient.invalidateQueries({ queryKey });
+      queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((p) => ({
+            data: p.data.map((m) => (m.id === messageId ? { ...m, pinned: !pinned } : m)),
+          })),
+        };
+      });
       void queryClient.invalidateQueries({ queryKey: ["pins", channelId] });
     },
     [channelId, queryClient, queryKey],
@@ -200,14 +362,34 @@ export function useChannelMessages(channelId: string | undefined) {
   const editMessage = useCallback(
     async (messageId: string, content: string) => {
       if (!channelId) return;
+      queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((p) => ({
+            data: p.data.map((m) =>
+              m.id === messageId
+                ? { ...m, content, edited_timestamp: new Date().toISOString() }
+                : m,
+            ),
+          })),
+        };
+      });
       const res = await fetch(`/api/v1/channels/${channelId}/messages/${messageId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error?.message ?? "Edit failed");
-      void queryClient.invalidateQueries({ queryKey });
+      if (!res.ok) {
+        void queryClient.invalidateQueries({ queryKey });
+        throw new Error(json.error?.message ?? "Edit failed");
+      }
+      if (json.data) {
+        queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) =>
+          upsertMessage(old, json.data as MessageDto),
+        );
+      }
     },
     [channelId, queryClient, queryKey],
   );
@@ -215,14 +397,17 @@ export function useChannelMessages(channelId: string | undefined) {
   const deleteMessage = useCallback(
     async (messageId: string) => {
       if (!channelId) return;
+      queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) =>
+        removeMessage(old, messageId),
+      );
       const res = await fetch(`/api/v1/channels/${channelId}/messages/${messageId}`, {
         method: "DELETE",
       });
       if (!res.ok && res.status !== 204) {
+        void queryClient.invalidateQueries({ queryKey });
         const json = await res.json().catch(() => ({}));
         throw new Error(json.error?.message ?? "Delete failed");
       }
-      void queryClient.invalidateQueries({ queryKey });
     },
     [channelId, queryClient, queryKey],
   );

@@ -141,14 +141,8 @@ export function DiscordAppProvider({
       }
       const json = await res.json();
       const list = (json.data as ServerDto[]) ?? [];
-      const withChannels = await Promise.all(
-        list.map(async (s) => {
-          const chRes = await fetch(`/api/v1/servers/${s.id}/channels`);
-          const chJson = chRes.ok ? await chRes.json() : { data: [] };
-          return toUiServer(s, (chJson.data as ChannelDto[]) ?? []);
-        }),
-      );
-      setServers(withChannels);
+      // Paint the rail immediately; channels load per-server on demand.
+      setServers(list.map((s) => toUiServer(s, [])));
     } finally {
       setServersLoading(false);
     }

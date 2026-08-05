@@ -56,11 +56,35 @@ function flatten(data: InfiniteData<MessagesPage> | undefined): DmMessageDto[] {
     .flatMap((p) => p.data);
 }
 
+function upsertDm(
+  old: InfiniteData<MessagesPage> | undefined,
+  message: DmMessageDto,
+): InfiniteData<MessagesPage> {
+  if (!old || old.pages.length === 0) {
+    return { pages: [{ data: [message] }], pageParams: [undefined] };
+  }
+  let replaced = false;
+  const pages = old.pages.map((page) => ({
+    ...page,
+    data: page.data.map((m) => {
+      if (m.id === message.id) {
+        replaced = true;
+        return message;
+      }
+      return m;
+    }),
+  }));
+  if (replaced) return { ...old, pages };
+  const [first, ...rest] = pages;
+  return { ...old, pages: [{ ...first, data: [...first.data, message] }, ...rest] };
+}
+
 export function useDmMessages(dmId: string | undefined) {
   const queryClient = useQueryClient();
-  const { replyTo, setReplyTo } = useDiscordApp();
+  const { replyTo, setReplyTo, me } = useDiscordApp();
   const queryKey = useMemo(() => ["dm-messages", dmId] as const, [dmId]);
   const stickBottom = useRef(true);
+  const lastReadId = useRef<string | null>(null);
 
   const query = useInfiniteQuery({
     queryKey,
@@ -68,6 +92,7 @@ export function useDmMessages(dmId: string | undefined) {
     queryFn: ({ pageParam }) => fetchMessages(dmId!, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.data.length ? last.data[0]?.id : undefined),
+    staleTime: 15_000,
   });
 
   const dtos = flatten(query.data);
@@ -75,16 +100,17 @@ export function useDmMessages(dmId: string | undefined) {
     () => toUiMessages(dtos.map(toGuildShape)),
     [dtos],
   );
+  const latestId = dtos[dtos.length - 1]?.id;
 
   useEffect(() => {
-    const latest = dtos[dtos.length - 1];
-    if (!dmId || !latest) return;
+    if (!dmId || !latestId || lastReadId.current === latestId) return;
+    lastReadId.current = latestId;
     void fetch(`/api/v1/dms/${dmId}/read`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message_id: latest.id }),
+      body: JSON.stringify({ message_id: latestId }),
     });
-  }, [dmId, dtos]);
+  }, [dmId, latestId]);
 
   useEffect(() => {
     if (!dmId) return;
@@ -92,7 +118,7 @@ export function useDmMessages(dmId: string | undefined) {
     const filter = `dm_channel_id=eq.${dmId}`;
 
     const sub = supabase
-      .channel(`lovable-dm-messages:${dmId}`)
+      .channel(`dm-messages:${dmId}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "dm_messages", filter },
@@ -124,6 +150,30 @@ export function useDmMessages(dmId: string | undefined) {
             });
             return;
           }
+          const existing = queryClient.getQueryData<InfiniteData<MessagesPage>>(queryKey);
+          const known = existing?.pages.some((p) => p.data.some((m) => m.id === row.id));
+          if (known) {
+            if (payload.eventType === "UPDATE") {
+              queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
+                if (!old) return old;
+                return {
+                  ...old,
+                  pages: old.pages.map((p) => ({
+                    data: p.data.map((m) =>
+                      m.id === row.id
+                        ? {
+                            ...m,
+                            content: row.content ?? "",
+                            edited_timestamp: row.edited_at,
+                          }
+                        : m,
+                    ),
+                  })),
+                };
+              });
+            }
+            return;
+          }
           void queryClient.invalidateQueries({ queryKey });
         },
       )
@@ -148,9 +198,58 @@ export function useDmMessages(dmId: string | undefined) {
       if (!res.ok) throw new Error(json.error?.message ?? "Send failed");
       return json.data as DmMessageDto;
     },
-    onSuccess: () => {
+    onMutate: async (content) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<InfiniteData<MessagesPage>>(queryKey);
+      const tempId = `temp:${crypto.randomUUID()}`;
+      const optimistic: DmMessageDto = {
+        id: tempId,
+        dm_channel_id: dmId!,
+        author: me
+          ? {
+              id: me.id,
+              username: me.tag?.label ?? me.name,
+              display_name: me.name,
+              avatar_url: me.avatar || null,
+              banner_url: null,
+              bio: null,
+              pronouns: null,
+              accent_color: me.color ?? null,
+              status: me.status === "offline" ? "invisible" : me.status,
+              custom_status: null,
+              custom_status_emoji: null,
+              custom_status_expires_at: null,
+              premium_type: 0,
+              created_at: new Date().toISOString(),
+            }
+          : null,
+        type: replyTo ? "reply" : "default",
+        content,
+        timestamp: new Date().toISOString(),
+        edited_timestamp: null,
+        flags: 0,
+        message_reference: replyTo ? { message_id: replyTo.messageId } : null,
+      };
+      queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) =>
+        upsertDm(old, optimistic),
+      );
       setReplyTo(null);
-      void queryClient.invalidateQueries({ queryKey });
+      return { previous, tempId };
+    },
+    onError: (_e, _c, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(queryKey, ctx.previous);
+    },
+    onSuccess: (data, _c, ctx) => {
+      queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
+        if (!old) return upsertDm(old, data);
+        // Replace temp with server row
+        return {
+          ...old,
+          pages: old.pages.map((p) => ({
+            data: p.data.map((m) => (m.id === ctx?.tempId ? data : m.id === data.id ? data : m)),
+          })),
+        };
+      });
     },
   });
 

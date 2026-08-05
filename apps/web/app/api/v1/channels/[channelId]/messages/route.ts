@@ -92,50 +92,53 @@ export async function POST(request: Request, context: Ctx) {
     return jsonValidationError(parsed.error);
   }
 
-  const { data: canSend } = await supabase.rpc("has_perm", {
-    p_channel_id: channelId,
-    p_bit: Permission.SEND_MESSAGES,
-  });
+  const [{ data: canSend }, { data: channelMeta }] = await Promise.all([
+    supabase.rpc("has_perm", {
+      p_channel_id: channelId,
+      p_bit: Permission.SEND_MESSAGES,
+    }),
+    supabase.from("channels").select("server_id").eq("id", channelId).maybeSingle(),
+  ]);
+
   if (!canSend) {
     return jsonError("forbidden", "Missing SEND_MESSAGES", 403);
   }
 
-  const { data: channelMeta } = await supabase
-    .from("channels")
-    .select("server_id")
-    .eq("id", channelId)
-    .maybeSingle();
   if (channelMeta?.server_id) {
-    const { data: timedOut } = await supabase.rpc("is_member_timed_out", {
-      p_server_id: channelMeta.server_id,
-    });
+    const [{ data: timedOut }, rulesRes] = await Promise.all([
+      supabase.rpc("is_member_timed_out", {
+        p_server_id: channelMeta.server_id,
+      }),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase as unknown as { from: (t: string) => any })
+        .from("automod_rules")
+        .select("id, trigger_metadata, actions")
+        .eq("server_id", channelMeta.server_id)
+        .eq("enabled", true),
+    ]);
+
     if (timedOut) {
       return jsonError("forbidden", "You are timed out in this server", 403);
     }
 
-    // AutoMod keyword filter (MVP)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const db = supabase as unknown as { from: (t: string) => any };
-    const { data: rules } = await db
-      .from("automod_rules")
-      .select("id, trigger_metadata, actions")
-      .eq("server_id", channelMeta.server_id)
-      .eq("enabled", true);
-
+    const rules = rulesRes.data ?? [];
     const contentLower = parsed.data.content.trim().toLowerCase();
-    for (const rule of rules ?? []) {
+    for (const rule of rules) {
       const meta = rule.trigger_metadata as { keyword_filter?: unknown } | null;
       const keywords = Array.isArray(meta?.keyword_filter) ? meta.keyword_filter : [];
       for (const kw of keywords) {
         if (typeof kw !== "string" || !kw) continue;
         if (contentLower.includes(kw.toLowerCase())) {
-          await db.from("automod_actions_log").insert({
-            rule_id: rule.id,
-            server_id: channelMeta.server_id,
-            user_id: user.id,
-            channel_id: channelId,
-            action: { type: "block_message", matched: kw },
-          });
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await (supabase as unknown as { from: (t: string) => any })
+            .from("automod_actions_log")
+            .insert({
+              rule_id: rule.id,
+              server_id: channelMeta.server_id,
+              user_id: user.id,
+              channel_id: channelId,
+              action: { type: "block_message", matched: kw },
+            });
           return jsonError("automod_blocked", "Message blocked by AutoMod", 400);
         }
       }
@@ -216,9 +219,13 @@ export async function POST(request: Request, context: Ctx) {
   }
 
   const { data: author } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-  const authors = new Map(author ? [[author.id, author as ProfileRow]] : []);
-  const [dto] = await enrichMessages(supabase, [data], user.id, authors);
-  const out = dto ?? toMessageDto(data, author);
+  const hasAttachments = mediaRows.length > 0;
+  let out = toMessageDto(data, author);
+  if (hasAttachments) {
+    const authors = new Map(author ? [[author.id, author as ProfileRow]] : []);
+    const [dto] = await enrichMessages(supabase, [data], user.id, authors);
+    if (dto) out = dto;
+  }
   if (parsed.data.nonce) out.nonce = parsed.data.nonce;
 
   return jsonOk(out, 201);
