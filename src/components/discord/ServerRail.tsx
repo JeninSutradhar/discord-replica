@@ -1,7 +1,6 @@
 import { cn } from "@/lib/utils";
 import { servers } from "@/lib/discord-data";
 import { Plus, Compass, Download } from "lucide-react";
-import { UnreadBadge } from "./primitives";
 
 function Tooltip({ label }: { label: string }) {
   return (
