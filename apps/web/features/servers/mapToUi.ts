@@ -41,10 +41,11 @@ export function channelsToGroups(channels: ChannelDto[]): ChannelGroup[] {
     const flat = (byParent.get(null) ?? [])
       .sort((a, b) => a.position - b.position)
       .map(toUi);
+    if (!flat.length) return [];
     return [
       { id: "text", name: "Text Channels", channels: flat.filter((c) => c.kind !== "voice") },
       { id: "voice", name: "Voice Channels", channels: flat.filter((c) => c.kind === "voice") },
-    ];
+    ].filter((g) => g.channels.length > 0);
   }
 
   const groups: ChannelGroup[] = categories.map((cat) => ({

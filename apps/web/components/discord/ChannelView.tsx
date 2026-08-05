@@ -106,7 +106,14 @@ function GuildChat({
     void loadServerMembers(serverId);
   }, [serverId, loadServerChannels, loadServerMembers]);
 
+  // Re-fetch channels once the server row exists (avoids race with refreshServers).
   const server = servers.find((s) => s.id === serverId);
+  const channelCount = server?.groups.reduce((n, g) => n + g.channels.length, 0) ?? 0;
+  useEffect(() => {
+    if (!server || channelCount > 0) return;
+    void loadServerChannels(serverId);
+  }, [server, serverId, channelCount, loadServerChannels]);
+
   if (serversLoading && !server) {
     return (
       <div className="flex flex-1 items-center justify-center text-dc-muted">

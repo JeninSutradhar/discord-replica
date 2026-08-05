@@ -162,11 +162,12 @@ export function DiscordAppProvider({
     if (!res.ok) return;
     const json = await res.json();
     const channels = (json.data as ChannelDto[]) ?? [];
-    setServers((prev) =>
-      prev.map((s) =>
-        s.id === serverId ? { ...s, groups: channelsToGroups(channels) } : s,
-      ),
-    );
+    const groups = channelsToGroups(channels);
+    setServers((prev) => {
+      const exists = prev.some((s) => s.id === serverId);
+      if (!exists) return prev;
+      return prev.map((s) => (s.id === serverId ? { ...s, groups } : s));
+    });
   }, []);
 
   const loadServerMembers = useCallback(async (serverId: string) => {
