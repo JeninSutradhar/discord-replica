@@ -1,8 +1,6 @@
 import type { NextConfig } from "next";
-import path from "path";
 
 const nextConfig: NextConfig = {
-  outputFileTracingRoot: path.join(__dirname),
   // Next treats `@` specially in some path cases; keep Discord's public URL
   // while routing to a safe dynamic segment.
   async rewrites() {
