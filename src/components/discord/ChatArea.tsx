@@ -64,8 +64,8 @@ export function ChatHeader({
   dmUserId,
   onToggleMembers,
 }: {
-  channel?: Channel;
-  dmUserId?: string;
+  channel?: Channel | undefined;
+  dmUserId?: string | undefined;
   onToggleMembers: () => void;
 }) {
   const u = dmUserId ? getUser(dmUserId) : null;
@@ -243,8 +243,8 @@ export function MessageList({
   messages: Message[];
   title: string;
   subtitle: string;
-  isDm?: boolean;
-  avatar?: string;
+  isDm?: boolean | undefined;
+  avatar?: string | undefined;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
