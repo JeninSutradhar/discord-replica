@@ -1,11 +1,18 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { Server } from "@/lib/discord-data";
 import { getUser } from "@/lib/discord-data";
 import { useDiscordApp } from "@/lib/discord-app-context";
 import { Avatar, ChannelIcon } from "../primitives";
-import { MicOff } from "lucide-react";
+import { MicOff, Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  hasVoiceVideo,
+  mountVoiceVideo,
+  subscribeVoiceTracks,
+  type VoiceVideoSource,
+} from "@/features/voice/voiceTrackRegistry";
 
 const TILE_COLORS = [
   "#1e1f22",
@@ -26,6 +33,32 @@ function tileColor(id: string) {
   return TILE_COLORS[Math.abs(hash) % TILE_COLORS.length];
 }
 
+function VideoMount({
+  identity,
+  source,
+  className,
+}: {
+  identity: string;
+  source: VoiceVideoSource;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [, bump] = useState(0);
+
+  useEffect(() => subscribeVoiceTracks(() => bump((n) => n + 1)), []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (!mountVoiceVideo(el, identity, source)) {
+      el.replaceChildren();
+    }
+  });
+
+  if (!hasVoiceVideo(identity, source)) return null;
+  return <div ref={ref} className={cn("absolute inset-0", className)} />;
+}
+
 export function VoiceStage({ server, channelId }: { server: Server; channelId: string }) {
   const {
     joinVoice,
@@ -34,14 +67,22 @@ export function VoiceStage({ server, channelId }: { server: Server; channelId: s
     voiceError,
     voiceRemoteIds,
     muted,
+    cameraEnabled,
+    screenSharing,
+    speakingIds,
     me,
   } = useDiscordApp();
+  const [, bump] = useState(0);
+  useEffect(() => subscribeVoiceTracks(() => bump((n) => n + 1)), []);
+
   const channel = server.groups.flatMap((g) => g.channels).find((c) => c.id === channelId);
   const connected =
     voiceChannel?.serverId === server.id && voiceChannel.channelId === channelId;
 
+  const selfId = me?.id ?? "me";
+  const localVideoId = me?.id ? `local:${me.id}` : "local:me";
   const participants = connected
-    ? [me?.id ?? "me", ...voiceRemoteIds.filter((id) => id !== me?.id)]
+    ? [selfId, ...voiceRemoteIds.filter((id) => id !== me?.id)]
     : [];
 
   if (!connected) {
@@ -62,6 +103,11 @@ export function VoiceStage({ server, channelId }: { server: Server; channelId: s
       </div>
     );
   }
+
+  const screenSharers = participants.filter((id) => {
+    const vid = id === selfId ? localVideoId : id;
+    return hasVoiceVideo(vid, "screen") || (id === selfId && screenSharing);
+  });
 
   const count = participants.length;
   const gridClass =
@@ -93,50 +139,119 @@ export function VoiceStage({ server, channelId }: { server: Server; channelId: s
       {voiceError ? (
         <p className="bg-[#2b2d31] px-4 py-2 text-[13px] text-dc-red">{voiceError}</p>
       ) : null}
-      <div className="flex flex-1 items-center justify-center overflow-auto p-4 md:p-6">
-        <div className={cn("grid w-full gap-2 md:gap-3", gridClass)}>
-          {participants.map((id) => {
-            const u = getUser(id);
-            const isSelf = id === me?.id || id === "me";
-            const isMuted = isSelf && muted;
-            const speaking = isSelf && voiceLinkStatus === "connected" && !muted;
-            return (
-              <div
+
+      {screenSharers.length > 0 ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 md:flex-row">
+          <div className="relative min-h-[240px] flex-1 overflow-hidden rounded-[8px] bg-[#1e1f22]">
+            {screenSharers.map((id) => {
+              const vid = id === selfId ? localVideoId : id;
+              const u = getUser(id);
+              return (
+                <div key={`screen-${id}`} className="absolute inset-0">
+                  <VideoMount identity={vid} source="screen" />
+                  <div className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded bg-black/60 px-2 py-1 text-[12px] font-semibold text-white">
+                    <Monitor className="h-3.5 w-3.5" />
+                    {u.name}
+                    {id === selfId ? " (You)" : ""}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex max-h-[40%] gap-2 overflow-x-auto md:max-h-none md:w-[220px] md:flex-col md:overflow-y-auto">
+            {participants.map((id) => (
+              <ParticipantTile
                 key={id}
-                className={cn(
-                  "relative aspect-[16/10] min-h-[140px] overflow-hidden rounded-[8px] transition-[box-shadow]",
-                  speaking
-                    ? "shadow-[0_0_0_2px_#23a559]"
-                    : "shadow-[0_0_0_1px_rgba(255,255,255,0.06)]",
-                )}
-                style={{ backgroundColor: u.color ?? tileColor(id) }}
-              >
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div
-                    className={cn(
-                      "rounded-full",
-                      speaking ? "ring-2 ring-[#23a559] ring-offset-2 ring-offset-transparent" : "",
-                    )}
-                  >
-                    <Avatar src={u.avatar} alt={u.name} size={80} />
-                  </div>
-                </div>
-                <div className="absolute right-0 bottom-0 left-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent p-2 pt-8">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    {isMuted ? (
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#ed4245]">
-                        <MicOff className="h-3 w-3 text-white" strokeWidth={2.5} />
-                      </span>
-                    ) : null}
-                    <span className="truncate text-[14px] font-semibold text-white drop-shadow">
-                      {u.name}
-                      {isSelf ? " (You)" : ""}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+                id={id}
+                selfId={selfId}
+                localVideoId={localVideoId}
+                muted={muted}
+                cameraEnabled={cameraEnabled}
+                speakingIds={speakingIds}
+                compact
+              />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-1 items-center justify-center overflow-auto p-4 md:p-6">
+          <div className={cn("grid w-full gap-2 md:gap-3", gridClass)}>
+            {participants.map((id) => (
+              <ParticipantTile
+                key={id}
+                id={id}
+                selfId={selfId}
+                localVideoId={localVideoId}
+                muted={muted}
+                cameraEnabled={cameraEnabled}
+                speakingIds={speakingIds}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ParticipantTile({
+  id,
+  selfId,
+  localVideoId,
+  muted,
+  cameraEnabled,
+  speakingIds,
+  compact,
+}: {
+  id: string;
+  selfId: string;
+  localVideoId: string;
+  muted: boolean;
+  cameraEnabled: boolean;
+  speakingIds: string[];
+  compact?: boolean;
+}) {
+  const u = getUser(id);
+  const isSelf = id === selfId;
+  const isMuted = isSelf && muted;
+  const speaking = speakingIds.includes(id);
+  const videoId = isSelf ? localVideoId : id;
+  const showCamera = hasVoiceVideo(videoId, "camera") || (isSelf && cameraEnabled);
+
+  return (
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-[8px] transition-[box-shadow]",
+        compact ? "h-[120px] w-[160px] shrink-0 md:h-[100px] md:w-full" : "aspect-[16/10] min-h-[140px]",
+        speaking ? "shadow-[0_0_0_2px_#23a559]" : "shadow-[0_0_0_1px_rgba(255,255,255,0.06)]",
+      )}
+      style={{ backgroundColor: u.color ?? tileColor(id) }}
+    >
+      {showCamera ? (
+        <VideoMount identity={videoId} source="camera" />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div
+            className={cn(
+              "rounded-full",
+              speaking ? "ring-2 ring-[#23a559] ring-offset-2 ring-offset-transparent" : "",
+            )}
+          >
+            <Avatar src={u.avatar} alt={u.name} size={compact ? 48 : 80} />
+          </div>
+        </div>
+      )}
+      <div className="absolute right-0 bottom-0 left-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent p-2 pt-8">
+        <div className="flex min-w-0 items-center gap-1.5">
+          {isMuted ? (
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#ed4245]">
+              <MicOff className="h-3 w-3 text-white" strokeWidth={2.5} />
+            </span>
+          ) : null}
+          <span className="truncate text-[14px] font-semibold text-white drop-shadow">
+            {u.name}
+            {isSelf ? " (You)" : ""}
+          </span>
         </div>
       </div>
     </div>

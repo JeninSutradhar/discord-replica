@@ -41,6 +41,9 @@ type DiscordAppState = {
   serversLoading: boolean;
   muted: boolean;
   deafened: boolean;
+  cameraEnabled: boolean;
+  screenSharing: boolean;
+  speakingIds: string[];
   membersOpen: boolean;
   voiceChannel: { serverId: string; channelId: string } | null;
   voiceLinkStatus: VoiceLinkStatus;
@@ -65,6 +68,9 @@ type DiscordAppApi = DiscordAppState & {
   loadServerMembers: (serverId: string) => Promise<void>;
   setMuted: (v: boolean) => void;
   setDeafened: (v: boolean) => void;
+  setCameraEnabled: (v: boolean) => void;
+  setScreenSharing: (v: boolean) => void;
+  setSpeakingIds: (ids: string[] | ((prev: string[]) => string[])) => void;
   setMembersOpen: (v: boolean) => void;
   toggleMembers: () => void;
   joinVoice: (serverId: string, channelId: string) => void;
@@ -102,6 +108,9 @@ export function DiscordAppProvider({
   const [serversLoading, setServersLoading] = useState(true);
   const [muted, setMuted] = useState(false);
   const [deafened, setDeafened] = useState(false);
+  const [cameraEnabled, setCameraEnabled] = useState(false);
+  const [screenSharing, setScreenSharing] = useState(false);
+  const [speakingIds, setSpeakingIds] = useState<string[]>([]);
   const [membersOpen, setMembersOpen] = useState(true);
   const [voiceChannel, setVoiceChannel] = useState<DiscordAppState["voiceChannel"]>(null);
   const [voiceLinkStatus, setVoiceLinkStatus] = useState<VoiceLinkStatus>("idle");
@@ -198,6 +207,9 @@ export function DiscordAppProvider({
     setVoiceLinkStatus("idle");
     setVoiceError(null);
     setVoiceRemoteIds([]);
+    setCameraEnabled(false);
+    setScreenSharing(false);
+    setSpeakingIds([]);
   }, []);
 
   const value = useMemo<DiscordAppApi>(
@@ -206,6 +218,9 @@ export function DiscordAppProvider({
       serversLoading,
       muted,
       deafened,
+      cameraEnabled,
+      screenSharing,
+      speakingIds,
       membersOpen,
       voiceChannel,
       voiceLinkStatus,
@@ -227,6 +242,9 @@ export function DiscordAppProvider({
       loadServerMembers,
       setMuted,
       setDeafened,
+      setCameraEnabled,
+      setScreenSharing,
+      setSpeakingIds,
       setMembersOpen,
       toggleMembers: () => setMembersOpen((v) => !v),
       joinVoice,
@@ -265,6 +283,9 @@ export function DiscordAppProvider({
       serversLoading,
       muted,
       deafened,
+      cameraEnabled,
+      screenSharing,
+      speakingIds,
       membersOpen,
       voiceChannel,
       voiceLinkStatus,

@@ -98,7 +98,7 @@ function GuildChat({
   } =
     useChannelMessages(channelId);
   const { data: perms } = useChannelPermissions(channelId);
-  const { typingLabel, notifyTyping } = useTyping(channelId);
+  const { typingLabel, notifyTyping, stopTyping } = useTyping(channelId);
   const canSend = perms?.send_messages !== false;
 
   useEffect(() => {
@@ -177,6 +177,7 @@ function GuildChat({
               }
               typingLabel={typingLabel}
               onTyping={notifyTyping}
+              onStopTyping={stopTyping}
             />
           </>
         )}
@@ -197,6 +198,8 @@ export function ChannelView({ serverId, channelId }: { serverId: string; channel
     loadOlder,
     isFetchingOlder,
   } = useDmMessages(serverId === "@me" || serverId === "me" ? channelId : undefined);
+  const isDm = serverId === "@me" || serverId === "me";
+  const { typingLabel, notifyTyping, stopTyping } = useTyping(isDm ? channelId : undefined);
 
   if (serverId === "@me" || serverId === "me") {
     if (dmsLoading) {
@@ -248,10 +251,15 @@ export function ChannelView({ serverId, channelId }: { serverId: string; channel
           )}
           <Composer
             placeholder={`Message @${dm.name}`}
+            channelId={dm.id}
             onSend={(payload) => {
               const text = typeof payload === "string" ? payload : payload.content;
               sendMessage(text);
+              stopTyping();
             }}
+            typingLabel={typingLabel}
+            onTyping={notifyTyping}
+            onStopTyping={stopTyping}
           />
         </main>
         {membersOpen && (

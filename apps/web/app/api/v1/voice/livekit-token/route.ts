@@ -15,12 +15,16 @@ function signLiveKitToken(apiKey: string, apiSecret: string, identity: string, r
     sub: identity,
     nbf: now,
     exp: now + 3600,
-    jti: identity,
+    jti: `${identity}-${now}`,
+    name: identity,
     video: {
       roomJoin: true,
       room,
       canPublish: true,
       canSubscribe: true,
+      canPublishData: true,
+      canUpdateOwnMetadata: true,
+      canPublishSources: ["camera", "microphone", "screen_share", "screen_share_audio"],
     },
   };
   const h = base64url(JSON.stringify(header));

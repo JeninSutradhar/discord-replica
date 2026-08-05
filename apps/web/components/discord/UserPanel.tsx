@@ -195,11 +195,13 @@ function VoiceActionBtn({
   title,
   onClick,
   danger,
+  active,
   children,
 }: {
   title: string;
   onClick?: () => void;
   danger?: boolean;
+  active?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -211,7 +213,9 @@ function VoiceActionBtn({
         "flex h-8 flex-1 items-center justify-center rounded-[4px] transition-colors",
         danger
           ? "bg-[#ed4245] text-white hover:bg-[#c03537]"
-          : "bg-[#1e1f22] text-dc-muted hover:bg-[#2b2d31] hover:text-dc-header",
+          : active
+            ? "bg-[#23a559]/25 text-[#23a559] hover:bg-[#23a559]/35"
+            : "bg-[#1e1f22] text-dc-muted hover:bg-[#2b2d31] hover:text-dc-header",
       )}
     >
       {children}
@@ -230,6 +234,10 @@ export function UserPanel() {
     voiceLinkStatus,
     voiceError,
     leaveVoice,
+    cameraEnabled,
+    screenSharing,
+    setCameraEnabled,
+    setScreenSharing,
     servers,
     openModal,
     customStatus,
@@ -302,10 +310,18 @@ export function UserPanel() {
             </div>
           </div>
           <div className="flex gap-2 px-0.5">
-            <VoiceActionBtn title="Camera">
+            <VoiceActionBtn
+              title={cameraEnabled ? "Turn Off Camera" : "Turn On Camera"}
+              active={cameraEnabled}
+              onClick={() => setCameraEnabled(!cameraEnabled)}
+            >
               <Video className="h-5 w-5" strokeWidth={1.9} />
             </VoiceActionBtn>
-            <VoiceActionBtn title="Share Your Screen">
+            <VoiceActionBtn
+              title={screenSharing ? "Stop Sharing" : "Share Your Screen"}
+              active={screenSharing}
+              onClick={() => setScreenSharing(!screenSharing)}
+            >
               <ScreenShare className="h-5 w-5" strokeWidth={1.9} />
             </VoiceActionBtn>
             <VoiceActionBtn title="Soundboard">

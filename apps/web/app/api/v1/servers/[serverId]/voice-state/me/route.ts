@@ -24,6 +24,8 @@ export async function PUT(request: Request, context: Ctx) {
     channel_id?: string | null;
     self_mute?: boolean;
     self_deaf?: boolean;
+    self_video?: boolean;
+    self_stream?: boolean;
     session_id?: string;
   };
 
@@ -62,6 +64,8 @@ export async function PUT(request: Request, context: Ctx) {
     session_id: b.session_id ?? randomUUID(),
     self_mute: b.self_mute ?? false,
     self_deaf: b.self_deaf ?? false,
+    self_video: b.self_video ?? false,
+    self_stream: b.self_stream ?? false,
     updated_at: new Date().toISOString(),
   };
 

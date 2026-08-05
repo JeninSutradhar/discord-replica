@@ -560,6 +560,7 @@ export function Composer({
   denyReason,
   typingLabel,
   onTyping,
+  onStopTyping,
 }: {
   placeholder: string;
   onSend: (payload: string | SendPayload) => void;
@@ -568,6 +569,7 @@ export function Composer({
   denyReason?: string | null;
   typingLabel?: string | null;
   onTyping?: () => void;
+  onStopTyping?: () => void;
 }) {
   const [value, setValue] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -616,11 +618,19 @@ export function Composer({
     onSend({ content: value.trim(), attachment_media_ids: mediaIds });
     setValue("");
     setPendingFiles([]);
+    onStopTyping?.();
   };
   return (
     <div className="shrink-0 px-4 pb-6">
       {typingLabel ? (
-        <p className="mb-1 px-1 text-[12px] text-dc-muted">{typingLabel}</p>
+        <div className="mb-1 flex h-[18px] items-center gap-1.5 px-1 text-[12px] text-dc-muted">
+          <span className="dc-typing-dots inline-flex gap-0.5" aria-hidden>
+            <span className="h-1.5 w-1.5 rounded-full bg-dc-muted" />
+            <span className="h-1.5 w-1.5 rounded-full bg-dc-muted" />
+            <span className="h-1.5 w-1.5 rounded-full bg-dc-muted" />
+          </span>
+          <span>{typingLabel}</span>
+        </div>
       ) : (
         <div className="mb-1 h-[18px]" />
       )}
@@ -681,9 +691,12 @@ export function Composer({
         <input
           value={value}
           onChange={(e) => {
-            setValue(e.target.value);
-            if (canSend && e.target.value) onTyping?.();
+            const next = e.target.value;
+            setValue(next);
+            if (canSend && next.trim()) onTyping?.();
+            else onStopTyping?.();
           }}
+          onBlur={() => onStopTyping?.()}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
