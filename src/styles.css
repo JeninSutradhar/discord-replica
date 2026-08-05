@@ -19,6 +19,39 @@
  */
 
 @theme inline {
+  --font-sans: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "gg mono", "Roboto Mono", Consolas, "Courier New", monospace;
+
+  /* Discord surfaces */
+  --color-dc-tooltip: var(--dc-tooltip);
+  --color-dc-rail: var(--dc-rail);
+  --color-dc-sidebar: var(--dc-sidebar);
+  --color-dc-chat: var(--dc-chat);
+  --color-dc-members: var(--dc-members);
+  --color-dc-input: var(--dc-input);
+  --color-dc-modifier-hover: var(--dc-modifier-hover);
+  --color-dc-modifier-active: var(--dc-modifier-active);
+  --color-dc-modifier-selected: var(--dc-modifier-selected);
+  --color-dc-divider: var(--dc-divider);
+  --color-dc-elevated: var(--dc-elevated);
+
+  /* Discord text */
+  --color-dc-normal: var(--dc-normal);
+  --color-dc-muted: var(--dc-muted);
+  --color-dc-faint: var(--dc-faint);
+  --color-dc-header: var(--dc-header);
+  --color-dc-link: var(--dc-link);
+
+  /* Discord brand + status */
+  --color-dc-blurple: var(--dc-blurple);
+  --color-dc-blurple-hover: var(--dc-blurple-hover);
+  --color-dc-green: var(--dc-green);
+  --color-dc-yellow: var(--dc-yellow);
+  --color-dc-red: var(--dc-red);
+  --color-dc-grey: var(--dc-grey);
+  --color-dc-mention: var(--dc-mention);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
