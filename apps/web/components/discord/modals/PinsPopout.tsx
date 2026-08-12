@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { PinOff, X } from "lucide-react";
 import type { MessageDto } from "@/features/messages/serialize";
+import { useChannelPermissions } from "@/features/permissions/useChannelPermissions";
 import { Avatar } from "../primitives";
+import { LoadingSpinner } from "../loading/Skeletons";
 
 function EmptyPopout({
   title,
@@ -37,7 +39,12 @@ function EmptyPopout({
 export function PinsPopout({ onClose }: { onClose: () => void }) {
   const params = useParams<{ channelId?: string; serverId?: string }>();
   const channelId = params.channelId;
-  const isDm = params.serverId === "@me" || params.serverId === "me";
+  const serverId = params.serverId;
+  const isDm = serverId === "@me" || serverId === "me";
+  const queryClient = useQueryClient();
+  const { data: perms } = useChannelPermissions(channelId);
+  const canUnpin = perms?.manage_messages === true;
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const { data: pins = [], isLoading } = useQuery({
     queryKey: ["pins", channelId],
@@ -49,6 +56,26 @@ export function PinsPopout({ onClose }: { onClose: () => void }) {
       return json.data as MessageDto[];
     },
   });
+
+  const unpin = async (messageId: string) => {
+    if (!channelId || busyId) return;
+    setBusyId(messageId);
+    try {
+      const res = await fetch(`/api/v1/channels/${channelId}/pins/${messageId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error?.message ?? "Unpin failed");
+      }
+      void queryClient.invalidateQueries({ queryKey: ["pins", channelId] });
+      void queryClient.invalidateQueries({ queryKey: ["messages", channelId] });
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Unpin failed");
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   if (isDm || !channelId) {
     return (
@@ -70,7 +97,9 @@ export function PinsPopout({ onClose }: { onClose: () => void }) {
         </div>
         <div className="dc-scroll flex-1 overflow-y-auto">
           {isLoading ? (
-            <p className="px-4 py-10 text-center text-[14px] text-dc-muted">Loading…</p>
+            <div className="flex justify-center py-10">
+              <LoadingSpinner />
+            </div>
           ) : !pins.length ? (
             <p className="px-4 py-10 text-center text-[14px] text-dc-muted">
               No pinned messages yet.
@@ -81,21 +110,47 @@ export function PinsPopout({ onClose }: { onClose: () => void }) {
               const name = author?.display_name ?? "Unknown";
               const avatar = author?.avatar_url ?? "";
               return (
-                <div key={m.id} className="border-b border-dc-divider px-4 py-3">
+                <div key={m.id} className="group border-b border-dc-divider px-4 py-3">
                   <div className="flex gap-3">
                     <Avatar src={avatar} alt={name} size={32} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-semibold text-dc-header">{name}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-[14px] font-semibold text-dc-header">{name}</p>
+                        {canUnpin ? (
+                          <button
+                            type="button"
+                            title="Unpin"
+                            disabled={busyId === m.id}
+                            onClick={() => void unpin(m.id)}
+                            className="shrink-0 rounded p-1 text-dc-muted opacity-0 transition-opacity hover:bg-dc-modifier-hover hover:text-dc-header group-hover:opacity-100 disabled:opacity-50"
+                          >
+                            <PinOff className="h-4 w-4" />
+                          </button>
+                        ) : null}
+                      </div>
                       <p className="mt-0.5 text-[14px] whitespace-pre-wrap text-dc-normal">
                         {m.content || (m.attachments[0] ? "[Attachment]" : "")}
                       </p>
                       {m.attachments[0]?.url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={m.attachments[0].url}
                           alt=""
                           className="mt-2 max-h-40 rounded object-cover"
                         />
                       ) : null}
+                      <button
+                        type="button"
+                        className="mt-2 text-[12px] text-dc-link hover:underline"
+                        onClick={() => {
+                          onClose();
+                          document
+                            .getElementById(`msg-${m.id}`)
+                            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        }}
+                      >
+                        Jump to message
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -193,7 +248,6 @@ export function InboxPopout({ onClose }: { onClose: () => void }) {
   );
 }
 
-
 export function ThreadsPanel({ onClose }: { onClose: () => void }) {
   const params = useParams<{ serverId?: string; channelId?: string }>();
   const router = useRouter();
@@ -204,6 +258,8 @@ export function ThreadsPanel({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const channelId = params.channelId;
   const serverId = params.serverId;
+  const { data: perms } = useChannelPermissions(channelId);
+  const canCreate = perms?.create_public_threads !== false;
 
   const load = async () => {
     if (!channelId) return;
@@ -249,24 +305,26 @@ export function ThreadsPanel({ onClose }: { onClose: () => void }) {
             <X className="h-5 w-5 text-dc-muted" />
           </button>
         </div>
-        <div className="border-b border-dc-divider p-3">
-          {error ? <p className="mb-2 text-[12px] text-dc-red">{error}</p> : null}
-          <div className="flex gap-2">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="New thread name"
-              className="h-9 flex-1 rounded bg-dc-input px-2 text-[14px] outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => void create()}
-              className="h-9 rounded bg-dc-blurple px-3 text-[13px] text-white"
-            >
-              Create
-            </button>
+        {canCreate ? (
+          <div className="border-b border-dc-divider p-3">
+            {error ? <p className="mb-2 text-[12px] text-dc-red">{error}</p> : null}
+            <div className="flex gap-2">
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="New thread name"
+                className="h-9 flex-1 rounded bg-dc-input px-2 text-[14px] outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => void create()}
+                className="h-9 rounded bg-dc-blurple px-3 text-[13px] text-white"
+              >
+                Create
+              </button>
+            </div>
           </div>
-        </div>
+        ) : null}
         <div className="dc-scroll flex-1 overflow-y-auto p-2">
           {!threads.length ? (
             <p className="px-4 py-16 text-center text-[14px] text-dc-muted">
@@ -370,4 +428,3 @@ export function SearchPopout({ onClose }: { onClose: () => void }) {
     </div>
   );
 }
-

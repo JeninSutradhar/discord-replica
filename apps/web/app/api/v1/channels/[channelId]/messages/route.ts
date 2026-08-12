@@ -194,6 +194,7 @@ export async function POST(request: Request, context: Ctx) {
       tts: parsed.data.tts,
       reply_to_id: parsed.data.reply_to_id ?? null,
       type: parsed.data.reply_to_id ? "reply" : "default",
+      mention_everyone: /(?:^|\s)@(?:everyone|here)(?:\s|$)/.test(parsed.data.content),
     })
     .select("*")
     .single();

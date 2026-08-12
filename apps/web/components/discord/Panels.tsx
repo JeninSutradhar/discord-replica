@@ -1,7 +1,12 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { getUser, type Server } from "@/lib/discord-data";
 import { useDiscordApp } from "@/lib/discord-app-context";
 import { Avatar } from "./primitives";
 import { MoreHorizontal, UserRoundPlus } from "lucide-react";
+import { resolveAvatarUrl } from "@/features/uploads/avatar";
+import type { ProfileDto } from "@/features/users/serialize";
 
 export function MemberList({ server }: { server: Server }) {
   const { openProfile } = useDiscordApp();
@@ -71,6 +76,11 @@ export function MemberList({ server }: { server: Server }) {
   );
 }
 
+type PanelData = {
+  profile: ProfileDto;
+  mutual_servers: { id: string; name: string; icon_url: string | null }[];
+};
+
 export function ProfilePanel({
   userId,
   onViewFull,
@@ -78,51 +88,96 @@ export function ProfilePanel({
   userId: string;
   onViewFull?: () => void;
 }) {
-  const u = getUser(userId);
+  const [data, setData] = useState<PanelData | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch(`/api/v1/users/${userId}`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled && j.data) setData(j.data);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const fallback = getUser(userId);
+  const u = data?.profile;
+  const name = u?.display_name ?? fallback.name;
+  const username = u?.username ?? fallback.tag?.label ?? "";
+  const banner = u?.banner_url ?? fallback.banner;
+  const bannerColor = u?.banner_color ?? u?.accent_color ?? fallback.color ?? "#5865f2";
+  const avatar = u
+    ? resolveAvatarUrl(u.avatar_url, u.username)
+    : fallback.avatar;
+  const status =
+    u?.status === "invisible"
+      ? "offline"
+      : ((u?.status as "online" | "idle" | "dnd" | "offline") ?? fallback.status);
+  const mutualCount = data?.mutual_servers.length ?? 0;
+  const memberSince = u?.created_at
+    ? new Date(u.created_at).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : fallback.memberSince;
+
   return (
     <aside className="dc-scroll hidden w-[340px] shrink-0 overflow-y-auto bg-dc-members p-4 xl:block">
       <div className="overflow-hidden rounded-[8px] bg-[#232428]">
-        <div className="relative h-[100px]" style={{ backgroundColor: u.banner ?? "#5865f2" }}>
-          <div className="absolute top-3 right-3 flex gap-2">
+        <div
+          className="relative h-[60px] bg-cover bg-center"
+          style={{
+            backgroundColor: bannerColor,
+            backgroundImage: banner ? `url(${banner})` : undefined,
+          }}
+        >
+          <div className="absolute top-2 right-2 flex gap-1.5">
             <button
               type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-black/30 text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white"
             >
-              <UserRoundPlus className="h-5 w-5" strokeWidth={1.9} />
+              <UserRoundPlus className="h-4 w-4" strokeWidth={1.9} />
             </button>
             <button
               type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-black/30 text-white"
+              onClick={onViewFull}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white"
             >
-              <MoreHorizontal className="h-5 w-5" strokeWidth={1.9} />
+              <MoreHorizontal className="h-4 w-4" strokeWidth={1.9} />
             </button>
           </div>
         </div>
-        <div className="px-4 pb-4">
-          <div className="mb-3 -mt-[46px] w-fit rounded-full border-[6px] border-[#232428]">
-            <Avatar src={u.avatar} alt={u.name} size={80} status={u.status} ring="#232428" />
+        <div className="px-3 pb-3">
+          <div className="mb-2 -mt-10 w-fit rounded-full border-[6px] border-[#232428]">
+            <Avatar src={avatar} alt={name} size={80} status={status} ring="#232428" />
           </div>
-          <h2 className="text-[20px] leading-6 font-bold text-dc-header">{u.name}</h2>
-          {u.tag?.label ? (
-            <p className="mt-1 text-[14px] leading-[18px] text-dc-muted">@{u.tag.label}</p>
+          <h2 className="text-[20px] leading-6 font-bold text-dc-header">{name}</h2>
+          {username ? (
+            <p className="mt-0.5 text-[14px] leading-[18px] text-dc-muted">{username}</p>
           ) : null}
-          {u.bio ? (
-            <>
-              <div className="mt-4 h-px bg-dc-divider" />
-              <h4 className="mt-3 text-[12px] leading-4 font-bold text-dc-header uppercase">
-                About Me
-              </h4>
-              <p className="mt-1 text-[14px] leading-[18px] text-dc-normal">{u.bio}</p>
-            </>
-          ) : null}
-          {u.memberSince ? (
-            <>
-              <h4 className="mt-4 text-[12px] leading-4 font-bold text-dc-header uppercase">
-                Member Since
-              </h4>
-              <p className="mt-1 text-[14px] leading-[18px] text-dc-normal">{u.memberSince}</p>
-            </>
-          ) : null}
+
+          <div className="mt-3 space-y-2 rounded-[8px] bg-[#111214] p-3">
+            {mutualCount > 0 ? (
+              <p className="text-[14px] text-dc-normal">
+                {mutualCount} Mutual Server{mutualCount === 1 ? "" : "s"}
+              </p>
+            ) : null}
+            {u?.custom_status || u?.bio || fallback.bio || fallback.activity ? (
+              <p className="text-[14px] text-dc-normal">
+                {u?.custom_status || u?.bio || fallback.activity || fallback.bio}
+              </p>
+            ) : null}
+            {memberSince ? (
+              <>
+                <h4 className="text-[12px] font-bold text-dc-muted uppercase">Member Since</h4>
+                <p className="text-[14px] text-dc-normal">{memberSince}</p>
+              </>
+            ) : null}
+          </div>
         </div>
       </div>
       <button

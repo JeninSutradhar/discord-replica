@@ -42,3 +42,8 @@ apps/web/.vercel/
 *.njsproj
 *.sln
 *.sw?
+
+.tanstack
+.claude
+.agents 
+.github

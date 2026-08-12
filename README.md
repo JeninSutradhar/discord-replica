@@ -1,46 +1,82 @@
 # Discord Replica
 
-Analyse the UI carefully and Clone the exact discord UI with each and everything exact same
-typography, colors, fonts, Sizing, icons and more
+Open-source Discord-style chat app: servers, channels, DMs, realtime messaging, roles, voice (LiveKit), profiles, and more.
 
-The UI should be functional with mock data (chats , servers, messages, users)
+**Stack:** Next.js 15 · TypeScript · Supabase (Auth, Postgres, Storage, Realtime) · LiveKit · Tailwind
 
-Font = gg sans
+> **Setup:** see **[SETUP.md](SETUP.md)** for clone → Supabase → migrations → seed → run.
 
-This project was built with [Lovable](https://lovable.dev).
+---
 
-## Build with Lovable
+## Quick start
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/28d0a517-a5f3-4d9d-8982-4ed781a70a94).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-### Production app (Next.js + Supabase) — Phases 0–15
-
-```sh
-cd apps/web
-cp .env.example .env.local   # fill Supabase keys from dashboard
-npm i
+```bash
+git clone https://github.com/YOUR_USER/discord-replica.git
+cd discord-replica/apps/web
+cp .env.example .env.local   # add your Supabase keys
+npm install
+# apply supabase/migrations to your project (see SETUP.md)
 npm run dev                  # http://localhost:3001
 ```
 
-**Phase status:** 0–15 shipped on the current Supabase project (`zvwvjvsedracyxzbqcnd`) — core product plus backlog MVPs (transfer/timeouts, group DMs, threads, emoji/webhooks, LiveKit voice, AutoMod, bots, free Nitro, widgets).
+Optional demo data (after migrations + service role key):
 
-Docs: [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). App README (env, auth redirects, Vercel): [`apps/web/README.md`](apps/web/README.md).
-
-### Prototype (TanStack Start, mock data)
-
-In-memory UI only — messages disappear on refresh.
-
-```sh
-npm i
-npm run dev:prototype   # http://localhost:8080
+```bash
+npm run seed                 # from repo root
+# password for all seed users: 12345678
 ```
 
-Live messaging (Phase 3+) is in **`apps/web`** on **http://localhost:3001**. From the repo root, `npm run dev` starts that app.
+---
+
+## What’s included
+
+- Guilds (servers), text/voice channels, invites, roles & permissions
+- Realtime messages, reactions, pins, typing indicators
+- DMs & group DMs, friends, presence
+- User settings & profile editing (avatar, banner, cosmetics, widgets)
+- Discover, moderation tools, AutoMod hooks, webhooks (MVP)
+- Voice via LiveKit (optional env)
+
+Legacy **mock UI prototype** (in-memory only): `npm run dev:prototype` → http://localhost:8080
+
+---
+
+## Docs
+
+| Doc | Contents |
+|-----|----------|
+| [SETUP.md](SETUP.md) | Full local / deploy setup |
+| [apps/web/README.md](apps/web/README.md) | App-specific notes, seed accounts, Vercel |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design |
+| [docs/DATABASE.md](docs/DATABASE.md) | Schema notes |
+| [docs/API.md](docs/API.md) | HTTP API map |
+| [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) | Phase / feature status |
+
+---
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Production app (`apps/web`) on port **3001** |
+| `npm run build` | Build `apps/web` |
+| `npm run seed` | Seed Supabase with demo users/servers |
+| `npm run typecheck` | TypeScript check for `apps/web` |
+| `npm run dev:prototype` | Legacy TanStack mock UI on **8080** |
+
+---
+
+## Contributing
+
+1. Fork and create a branch.
+2. Follow [SETUP.md](SETUP.md) with **your own** Supabase project (don’t point PRs at shared prod keys).
+3. Keep changes focused; match existing UI patterns in `apps/web/components/discord`.
+4. Run `npm run typecheck` (and lint) before opening a PR.
+
+---
+
+## License
+
+Add a `LICENSE` file if you haven’t already (e.g. MIT) before publishing the repo as open source.
+
+This project was originally prototyped with [Lovable](https://lovable.dev); the production app is the Next.js + Supabase codebase under `apps/web`.

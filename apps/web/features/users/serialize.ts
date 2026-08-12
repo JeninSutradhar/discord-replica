@@ -9,7 +9,14 @@ export type ProfileDto = {
   banner_url: string | null;
   bio: string | null;
   pronouns: string | null;
+  phone: string | null;
   accent_color: string | null;
+  banner_color: string | null;
+  nameplate: string | null;
+  avatar_decoration: string | null;
+  profile_effect: string | null;
+  profile_frame: string | null;
+  display_name_font: string | null;
   status: ProfileRow["status"];
   custom_status: string | null;
   custom_status_emoji: string | null;
@@ -37,6 +44,16 @@ export type UserSettingsDto = {
   updated_at: string;
 };
 
+export type ProfileConnectionDto = {
+  id: string;
+  provider: string;
+  username: string;
+  url: string | null;
+  verified: boolean;
+  visibility: string;
+  position: number;
+};
+
 export function toProfileDto(row: ProfileRow): ProfileDto {
   return {
     id: row.id,
@@ -46,7 +63,14 @@ export function toProfileDto(row: ProfileRow): ProfileDto {
     banner_url: bannerPublicUrl(row.banner_path),
     bio: row.bio,
     pronouns: row.pronouns,
+    phone: row.phone ?? null,
     accent_color: row.accent_color,
+    banner_color: row.banner_color ?? null,
+    nameplate: row.nameplate ?? null,
+    avatar_decoration: row.avatar_decoration ?? null,
+    profile_effect: row.profile_effect ?? null,
+    profile_frame: row.profile_frame ?? null,
+    display_name_font: row.display_name_font ?? null,
     status: row.status,
     custom_status: row.custom_status,
     custom_status_emoji: row.custom_status_emoji,

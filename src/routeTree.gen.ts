@@ -10,33 +10,182 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteRouteImport } from './routes/_app/route'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as AppDiscoverRouteImport } from './routes/_app/discover'
+import { Route as AppChannelsIndexRouteImport } from './routes/_app/channels/index'
+import { Route as AppChannelsNitroRouteImport } from './routes/_app/channels/nitro'
+import { Route as AppChannelsQuestsRouteImport } from './routes/_app/channels/quests'
+import { Route as AppChannelsShopRouteImport } from './routes/_app/channels/shop'
+import { Route as AppSettingsSectionRouteImport } from './routes/_app/settings/$section'
+import { Route as AppChannelsServerIdIndexRouteImport } from './routes/_app/channels/$serverId/index'
+import { Route as AppChannelsServerIdChannelIdRouteImport } from './routes/_app/channels/$serverId/$channelId'
+import { Route as AppServersServerIdSettingsSectionRouteImport } from './routes/_app/servers/$serverId/settings/$section'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppRouteRoute = AppRouteRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppDiscoverRoute = AppDiscoverRouteImport.update({
+  id: '/discover',
+  path: '/discover',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppChannelsIndexRoute = AppChannelsIndexRouteImport.update({
+  id: '/channels/',
+  path: '/channels/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppChannelsNitroRoute = AppChannelsNitroRouteImport.update({
+  id: '/channels/nitro',
+  path: '/channels/nitro',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppChannelsQuestsRoute = AppChannelsQuestsRouteImport.update({
+  id: '/channels/quests',
+  path: '/channels/quests',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppChannelsShopRoute = AppChannelsShopRouteImport.update({
+  id: '/channels/shop',
+  path: '/channels/shop',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSettingsSectionRoute = AppSettingsSectionRouteImport.update({
+  id: '/settings/$section',
+  path: '/settings/$section',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppChannelsServerIdIndexRoute =
+  AppChannelsServerIdIndexRouteImport.update({
+    id: '/channels/$serverId/',
+    path: '/channels/$serverId/',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppChannelsServerIdChannelIdRoute =
+  AppChannelsServerIdChannelIdRouteImport.update({
+    id: '/channels/$serverId/$channelId',
+    path: '/channels/$serverId/$channelId',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppServersServerIdSettingsSectionRoute =
+  AppServersServerIdSettingsSectionRouteImport.update({
+    id: '/servers/$serverId/settings/$section',
+    path: '/servers/$serverId/settings/$section',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/discover': typeof AppDiscoverRoute
+  '/channels/nitro': typeof AppChannelsNitroRoute
+  '/channels/quests': typeof AppChannelsQuestsRoute
+  '/channels/shop': typeof AppChannelsShopRoute
+  '/settings/$section': typeof AppSettingsSectionRoute
+  '/channels/': typeof AppChannelsIndexRoute
+  '/channels/$serverId/$channelId': typeof AppChannelsServerIdChannelIdRoute
+  '/channels/$serverId/': typeof AppChannelsServerIdIndexRoute
+  '/servers/$serverId/settings/$section': typeof AppServersServerIdSettingsSectionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/discover': typeof AppDiscoverRoute
+  '/channels/nitro': typeof AppChannelsNitroRoute
+  '/channels/quests': typeof AppChannelsQuestsRoute
+  '/channels/shop': typeof AppChannelsShopRoute
+  '/settings/$section': typeof AppSettingsSectionRoute
+  '/channels': typeof AppChannelsIndexRoute
+  '/channels/$serverId/$channelId': typeof AppChannelsServerIdChannelIdRoute
+  '/channels/$serverId': typeof AppChannelsServerIdIndexRoute
+  '/servers/$serverId/settings/$section': typeof AppServersServerIdSettingsSectionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteRouteWithChildren
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/_app/discover': typeof AppDiscoverRoute
+  '/_app/channels/nitro': typeof AppChannelsNitroRoute
+  '/_app/channels/quests': typeof AppChannelsQuestsRoute
+  '/_app/channels/shop': typeof AppChannelsShopRoute
+  '/_app/settings/$section': typeof AppSettingsSectionRoute
+  '/_app/channels/': typeof AppChannelsIndexRoute
+  '/_app/channels/$serverId/$channelId': typeof AppChannelsServerIdChannelIdRoute
+  '/_app/channels/$serverId/': typeof AppChannelsServerIdIndexRoute
+  '/_app/servers/$serverId/settings/$section': typeof AppServersServerIdSettingsSectionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/discover'
+    | '/channels/nitro'
+    | '/channels/quests'
+    | '/channels/shop'
+    | '/settings/$section'
+    | '/channels/'
+    | '/channels/$serverId/$channelId'
+    | '/channels/$serverId/'
+    | '/servers/$serverId/settings/$section'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/discover'
+    | '/channels/nitro'
+    | '/channels/quests'
+    | '/channels/shop'
+    | '/settings/$section'
+    | '/channels'
+    | '/channels/$serverId/$channelId'
+    | '/channels/$serverId'
+    | '/servers/$serverId/settings/$section'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/login'
+    | '/register'
+    | '/_app/discover'
+    | '/_app/channels/nitro'
+    | '/_app/channels/quests'
+    | '/_app/channels/shop'
+    | '/_app/settings/$section'
+    | '/_app/channels/'
+    | '/_app/channels/$serverId/$channelId'
+    | '/_app/channels/$serverId/'
+    | '/_app/servers/$serverId/settings/$section'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRouteRoute: typeof AppRouteRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  RegisterRoute: typeof RegisterRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,12 +197,138 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/discover': {
+      id: '/_app/discover'
+      path: '/discover'
+      fullPath: '/discover'
+      preLoaderRoute: typeof AppDiscoverRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/channels/': {
+      id: '/_app/channels/'
+      path: '/channels'
+      fullPath: '/channels/'
+      preLoaderRoute: typeof AppChannelsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/channels/nitro': {
+      id: '/_app/channels/nitro'
+      path: '/channels/nitro'
+      fullPath: '/channels/nitro'
+      preLoaderRoute: typeof AppChannelsNitroRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/channels/quests': {
+      id: '/_app/channels/quests'
+      path: '/channels/quests'
+      fullPath: '/channels/quests'
+      preLoaderRoute: typeof AppChannelsQuestsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/channels/shop': {
+      id: '/_app/channels/shop'
+      path: '/channels/shop'
+      fullPath: '/channels/shop'
+      preLoaderRoute: typeof AppChannelsShopRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/settings/$section': {
+      id: '/_app/settings/$section'
+      path: '/settings/$section'
+      fullPath: '/settings/$section'
+      preLoaderRoute: typeof AppSettingsSectionRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/channels/$serverId/': {
+      id: '/_app/channels/$serverId/'
+      path: '/channels/$serverId'
+      fullPath: '/channels/$serverId/'
+      preLoaderRoute: typeof AppChannelsServerIdIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/channels/$serverId/$channelId': {
+      id: '/_app/channels/$serverId/$channelId'
+      path: '/channels/$serverId/$channelId'
+      fullPath: '/channels/$serverId/$channelId'
+      preLoaderRoute: typeof AppChannelsServerIdChannelIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/servers/$serverId/settings/$section': {
+      id: '/_app/servers/$serverId/settings/$section'
+      path: '/servers/$serverId/settings/$section'
+      fullPath: '/servers/$serverId/settings/$section'
+      preLoaderRoute: typeof AppServersServerIdSettingsSectionRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
   }
 }
 
+interface AppRouteRouteChildren {
+  AppDiscoverRoute: typeof AppDiscoverRoute
+  AppChannelsNitroRoute: typeof AppChannelsNitroRoute
+  AppChannelsQuestsRoute: typeof AppChannelsQuestsRoute
+  AppChannelsShopRoute: typeof AppChannelsShopRoute
+  AppSettingsSectionRoute: typeof AppSettingsSectionRoute
+  AppChannelsIndexRoute: typeof AppChannelsIndexRoute
+  AppChannelsServerIdChannelIdRoute: typeof AppChannelsServerIdChannelIdRoute
+  AppChannelsServerIdIndexRoute: typeof AppChannelsServerIdIndexRoute
+  AppServersServerIdSettingsSectionRoute: typeof AppServersServerIdSettingsSectionRoute
+}
+
+const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppDiscoverRoute: AppDiscoverRoute,
+  AppChannelsNitroRoute: AppChannelsNitroRoute,
+  AppChannelsQuestsRoute: AppChannelsQuestsRoute,
+  AppChannelsShopRoute: AppChannelsShopRoute,
+  AppSettingsSectionRoute: AppSettingsSectionRoute,
+  AppChannelsIndexRoute: AppChannelsIndexRoute,
+  AppChannelsServerIdChannelIdRoute: AppChannelsServerIdChannelIdRoute,
+  AppChannelsServerIdIndexRoute: AppChannelsServerIdIndexRoute,
+  AppServersServerIdSettingsSectionRoute:
+    AppServersServerIdSettingsSectionRoute,
+}
+
+const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
+  AppRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRouteRoute: AppRouteRouteWithChildren,
+  LoginRoute: LoginRoute,
+  RegisterRoute: RegisterRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

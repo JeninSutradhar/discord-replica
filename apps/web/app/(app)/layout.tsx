@@ -29,6 +29,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         status: profile.status,
         customStatus: profile.custom_status,
         avatarUrl: profile.avatar_url,
+        bannerUrl: profile.banner_url,
+        accentColor: profile.accent_color,
+        bio: profile.bio,
+        pronouns: profile.pronouns,
       }}
     >
       {children}

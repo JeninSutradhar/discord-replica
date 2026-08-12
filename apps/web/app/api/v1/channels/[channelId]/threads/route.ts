@@ -87,6 +87,9 @@ export async function POST(request: Request, context: Ctx) {
     .single();
 
   if (chErr || !channel) {
+    if (chErr && /row-level security|permission|policy/i.test(chErr.message)) {
+      return jsonError("forbidden", "Missing permission to create threads", 403);
+    }
     return jsonError("create_failed", chErr?.message ?? "Failed to create thread", 400);
   }
 

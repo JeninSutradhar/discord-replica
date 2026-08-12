@@ -1,8 +1,10 @@
 import { getUser, type Server } from "@/lib/discord-data";
+import { useDiscordApp } from "@/lib/discord-app-context";
 import { Avatar } from "./primitives";
 import { MoreHorizontal, UserRoundPlus } from "lucide-react";
 
 export function MemberList({ server }: { server: Server }) {
+  const { openProfile } = useDiscordApp();
   return (
     <aside className="dc-scroll hidden w-60 shrink-0 overflow-y-auto bg-dc-members pt-4 pb-5 lg:block">
       {server.memberGroups.map((g) => (
@@ -17,6 +19,7 @@ export function MemberList({ server }: { server: Server }) {
                 <button
                   key={id}
                   type="button"
+                  onClick={() => openProfile(id)}
                   className="flex h-[42px] w-full items-center gap-3 rounded-[4px] px-2 text-left transition-colors hover:bg-dc-modifier-hover"
                   style={{ opacity: u.status === "offline" ? 0.3 : 1 }}
                 >
@@ -60,7 +63,13 @@ export function MemberList({ server }: { server: Server }) {
   );
 }
 
-export function ProfilePanel({ userId }: { userId: string }) {
+export function ProfilePanel({
+  userId,
+  onViewFull,
+}: {
+  userId: string;
+  onViewFull?: () => void;
+}) {
   const u = getUser(userId);
   return (
     <aside className="dc-scroll hidden w-[340px] shrink-0 overflow-y-auto bg-dc-members p-4 xl:block">
@@ -81,7 +90,7 @@ export function ProfilePanel({ userId }: { userId: string }) {
           </div>
           <h2 className="text-[20px] leading-6 font-bold text-dc-header">{u.name}</h2>
           <p className="mt-1 text-[14px] leading-[18px] text-dc-normal">
-            forsakenstrike69420 • {u.bio ?? "—"}
+            {userId === "monarch" ? "forsakenstrike69420" : userId} • {u.bio ?? "—"}
           </p>
           <div className="mt-2 flex items-center gap-1.5">
             {["💎", "#️⃣", "🌀", "⚡"].map((b) => (
@@ -136,6 +145,7 @@ export function ProfilePanel({ userId }: { userId: string }) {
       </div>
       <button
         type="button"
+        onClick={onViewFull}
         className="mt-4 h-9 w-full rounded-[3px] bg-dc-blurple text-[14px] leading-4 font-medium text-white transition-colors hover:bg-dc-blurple-hover"
       >
         View Full Profile

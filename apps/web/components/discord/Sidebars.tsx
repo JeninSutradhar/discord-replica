@@ -7,7 +7,9 @@ import { getUser, type Server } from "@/lib/discord-data";
 import { useDiscordApp } from "@/lib/discord-app-context";
 import { useDmList } from "@/features/dms/useDmList";
 import { useVoiceStates } from "@/features/voice/useVoiceStates";
+import { useServerPermissions } from "@/features/permissions/useServerPermissions";
 import { Avatar, ChannelIcon, UnreadBadge } from "./primitives";
+import { ChannelSkeleton } from "./loading/Skeletons";
 import {
   ChevronDown,
   Plus,
@@ -25,7 +27,8 @@ import {
 
 export function DmSidebar({ activeDm, activeNav }: { activeDm?: string; activeNav?: string }) {
   const pathname = usePathname();
-  const { data: dmList = [], isLoading } = useDmList();
+  const router = useRouter();
+  const { data: dmList = [], isLoading, refetch } = useDmList();
   const { openModal } = useDiscordApp();
   const nav = [
     { icon: Users, label: "Friends" },
@@ -137,8 +140,17 @@ export function DmSidebar({ activeDm, activeNav }: { activeDm?: string; activeNa
                     )}
                   </span>
                   <X
-                    className="hidden h-4 w-4 shrink-0 text-dc-muted group-hover:block"
+                    className="hidden h-4 w-4 shrink-0 text-dc-muted group-hover:block hover:text-dc-header"
                     strokeWidth={2.2}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      void (async () => {
+                        await fetch(`/api/v1/dms/${dm.id}/hide`, { method: "POST" });
+                        await refetch();
+                        if (active) router.push("/channels/@me");
+                      })();
+                    }}
                   />
                 </Link>
               );
@@ -162,6 +174,8 @@ export function ServerSidebar({
   const { openModal, openInvite, openCreateChannel, openChannelSettings, joinVoice, voiceChannel } =
     useDiscordApp();
   const voiceStates = useVoiceStates(server.id);
+  const { data: serverPerms } = useServerPermissions(server.id);
+  const canManageChannels = serverPerms?.manage_channels || serverPerms?.is_owner;
   const memberCount =
     server.memberCount ??
     server.memberGroups.reduce((n, g) => n + g.userIds.length, 0);
@@ -228,7 +242,10 @@ export function ServerSidebar({
           <div className="my-2 h-px bg-dc-divider" />
         </div>
 
-        {server.groups.map((g) => {
+        {!server.groups.length ? (
+          <ChannelSkeleton />
+        ) : (
+          server.groups.map((g) => {
           const isCollapsed = collapsed[g.id];
           const parentForCreate = ["text", "voice", "uncategorized"].includes(g.id) ? null : g.id;
           return (
@@ -246,14 +263,16 @@ export function ServerSidebar({
                   strokeWidth={3}
                 />
                 <span className="truncate">{g.name}</span>
-                <Plus
-                  className="ml-auto hidden h-4 w-4 group-hover:block"
-                  strokeWidth={2.4}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openCreateChannel(server.id, parentForCreate);
-                  }}
-                />
+                {canManageChannels ? (
+                  <Plus
+                    className="ml-auto hidden h-4 w-4 group-hover:block"
+                    strokeWidth={2.4}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openCreateChannel(server.id, parentForCreate);
+                    }}
+                  />
+                ) : null}
               </button>
               {g.channels
                 .filter((c) => !isCollapsed || c.id === activeChannel || c.unread)
@@ -383,7 +402,8 @@ export function ServerSidebar({
                 })}
             </div>
           );
-        })}
+        })
+        )}
       </div>
     </>
   );

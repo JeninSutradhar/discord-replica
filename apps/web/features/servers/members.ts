@@ -1,4 +1,5 @@
 import type { Tables } from "@/types/database";
+import { avatarPublicUrl } from "@/features/uploads/urls";
 
 type MemberRow = Tables<"server_members">;
 type ProfileSnippet = Pick<
@@ -42,7 +43,7 @@ export function toMemberDto(
       id: profile.id,
       username: profile.username,
       display_name: profile.display_name,
-      avatar_url: profile.avatar_path,
+      avatar_url: avatarPublicUrl(profile.avatar_path),
       status: profile.status,
     },
   };

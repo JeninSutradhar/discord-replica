@@ -5,6 +5,7 @@ import { useDiscordApp } from "@/lib/discord-app-context";
 import { setReactTarget } from "@/features/messages/reactTarget";
 import { uploadFile } from "@/features/uploads/clientUpload";
 import type { SendPayload } from "@/features/messages/useChannelMessages";
+import { renderMessageContent } from "@/features/messages/renderContent";
 import { Avatar, ChannelIcon } from "./primitives";
 import {
   Hash,
@@ -140,14 +141,18 @@ function MessageActions({
   onReply,
   onReact,
   onPin,
+  pinTitle,
   onEdit,
   onDelete,
+  onReport,
 }: {
   onReply: () => void;
   onReact: () => void;
   onPin?: (() => void) | undefined;
+  pinTitle?: string;
   onEdit?: (() => void) | undefined;
   onDelete?: (() => void) | undefined;
+  onReport?: (() => void) | undefined;
 }) {
   const { openModal } = useDiscordApp();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -155,7 +160,7 @@ function MessageActions({
     <div className="absolute -top-4 right-4 hidden items-center rounded-[4px] border border-black/10 bg-[#313338] shadow-[0_0_0_1px_rgba(30,31,34,0.6)] group-hover:flex">
       {[
         { Icon: Smile, action: onReact, title: "Add Reaction" },
-        ...(onPin ? [{ Icon: Pin, action: onPin, title: "Pin" }] : []),
+        ...(onPin ? [{ Icon: Pin, action: onPin, title: pinTitle ?? "Pin" }] : []),
         { Icon: Reply, action: onReply, title: "Reply" },
         ...(onEdit ? [{ Icon: Pencil, action: onEdit, title: "Edit" }] : []),
         { Icon: MessageSquarePlus, action: () => openModal("threads"), title: "Threads" },
@@ -179,7 +184,7 @@ function MessageActions({
         >
           <MoreHorizontal className="h-5 w-5" strokeWidth={1.8} />
         </button>
-        {menuOpen && (onDelete || onEdit) ? (
+        {menuOpen && (onDelete || onEdit || onReport) ? (
           <div className="absolute top-9 right-0 z-20 min-w-[140px] overflow-hidden rounded-[4px] bg-[#111214] py-1 shadow-xl">
             {onEdit ? (
               <button
@@ -191,6 +196,18 @@ function MessageActions({
                 }}
               >
                 <Pencil className="h-4 w-4" /> Edit Message
+              </button>
+            ) : null}
+            {onReport ? (
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[14px] text-dc-normal hover:bg-dc-blurple hover:text-white"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onReport();
+                }}
+              >
+                Report Message
               </button>
             ) : null}
             {onDelete ? (
@@ -240,32 +257,7 @@ function extractMediaUrls(text: string): string[] {
 }
 
 function renderContent(text: string, hideUrls?: Set<string>) {
-  return text.split("\n").map((line, i) => {
-    const parts = line.split(/(https?:\/\/\S+)/g).filter((part) => {
-      if (!part) return false;
-      if (hideUrls && part.startsWith("http") && hideUrls.has(part.replace(/[),.;!?]+$/, ""))) {
-        return false;
-      }
-      return true;
-    });
-    if (!parts.length) return null;
-    return (
-      <p
-        key={i}
-        className="min-h-[1.375rem] text-[16px] leading-[1.375rem] whitespace-pre-wrap text-dc-normal"
-      >
-        {parts.map((part, j) =>
-          part.startsWith("http") ? (
-            <a key={j} href={part} className="text-dc-link hover:underline">
-              {part}
-            </a>
-          ) : (
-            <span key={j}>{part}</span>
-          ),
-        )}
-      </p>
-    );
-  });
+  return renderMessageContent(text, hideUrls);
 }
 
 function MessageRow({
@@ -286,7 +278,7 @@ function MessageRow({
   onDelete?: ((messageId: string) => Promise<void>) | undefined;
 }) {
   const author = getUser(m.authorId);
-  const { setReplyTo, openProfile, openModal, me } = useDiscordApp();
+  const { setReplyTo, openProfilePopout, openModal, me } = useDiscordApp();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(m.content ?? "");
   const isOwn = !!me && (m.authorId === me.id || m.authorId === "me");
@@ -307,7 +299,7 @@ function MessageRow({
 
 
   return (
-    <div className="group relative px-4 py-0.5 hover:bg-[rgba(2,2,2,0.06)]">
+    <div id={`msg-${m.id}`} className="group relative px-4 py-0.5 hover:bg-[rgba(2,2,2,0.06)]">
       <MessageActions
         onReply={() =>
           setReplyTo({ messageId: m.id, authorId: m.authorId, text: m.content ?? "" })
@@ -318,7 +310,8 @@ function MessageRow({
           }
           openModal("emoji");
         }}
-        onPin={onPin ? () => onPin(m.id, false) : undefined}
+        onPin={onPin ? () => void onPin(m.id, m.pinned ?? false) : undefined}
+        pinTitle={m.pinned ? "Unpin" : "Pin"}
         onEdit={
           isOwn && onEdit
             ? () => {
@@ -331,6 +324,27 @@ function MessageRow({
           isOwn && onDelete
             ? () => {
                 if (window.confirm("Delete this message?")) void onDelete(m.id);
+              }
+            : undefined
+        }
+        onReport={
+          !isOwn
+            ? () => {
+                const reason = window.prompt("Why are you reporting this message?");
+                if (!reason?.trim() || !channelId) return;
+                void fetch("/api/v1/reports", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    reason: reason.trim(),
+                    channel_id: channelId,
+                    message_id: m.id,
+                    reported_user_id: m.authorId,
+                  }),
+                }).then((res) => {
+                  if (res.ok) window.alert("Report submitted. Thanks for helping keep the community safe.");
+                  else window.alert("Could not submit report.");
+                });
               }
             : undefined
         }
@@ -354,7 +368,13 @@ function MessageRow({
             {m.time.split(", ")[1]?.replace(/:\d\d /, " ")}
           </span>
         ) : (
-          <button type="button" onClick={() => openProfile(author.id)}>
+          <button
+            type="button"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              openProfilePopout(author.id, { x: r.right + 8, y: r.top });
+            }}
+          >
             <Avatar src={author.avatar} alt={author.name} size={40} className="mt-0.5" />
           </button>
         )}
@@ -363,7 +383,10 @@ function MessageRow({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => openProfile(author.id)}
+                onClick={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  openProfilePopout(author.id, { x: r.right + 8, y: r.top });
+                }}
                 className="text-[16px] leading-[1.375rem] font-medium hover:underline"
                 style={{ color: author.color ?? "#f2f3f5" }}
               >
@@ -380,6 +403,12 @@ function MessageRow({
               <span className="text-[12px] leading-[1.375rem] font-medium text-dc-faint">
                 {m.time}
               </span>
+              {m.pinned ? (
+                <span className="flex items-center gap-0.5 text-[12px] text-dc-muted">
+                  <Pin className="h-3 w-3" />
+                  Pinned
+                </span>
+              ) : null}
             </div>
           )}
           {editing ? (
@@ -574,9 +603,65 @@ export function Composer({
   const [value, setValue] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [mentionOpen, setMentionOpen] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const { openModal, replyTo, setReplyTo } = useDiscordApp();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { openModal, replyTo, setReplyTo, servers } = useDiscordApp();
   const blocked = !canSend || uploading;
+
+  const mentionCandidates = (() => {
+    if (!mentionOpen) return [] as { id: string; name: string; avatar: string; handle: string }[];
+    const q = mentionQuery.toLowerCase();
+    const server = servers.find((s) =>
+      s.groups.some((g) => g.channels.some((c) => c.id === channelId)),
+    );
+    const ids = server?.memberGroups.flatMap((g) => g.userIds) ?? [];
+    const users = ids
+      .map((id) => getUser(id))
+      .filter((u) => u.id !== "me")
+      .filter(
+        (u) =>
+          !q ||
+          u.name.toLowerCase().includes(q) ||
+          (u.tag?.label ?? "").toLowerCase().includes(q),
+      )
+      .slice(0, 8)
+      .map((u) => ({
+        id: u.id,
+        name: u.name,
+        avatar: u.avatar,
+        handle: u.tag?.label ?? u.name,
+      }));
+    const specials = ["everyone", "here"]
+      .filter((s) => !q || s.includes(q))
+      .map((s) => ({ id: s, name: s, avatar: "", handle: s }));
+    return [...specials, ...users];
+  })();
+
+  const updateValueWithMentions = (next: string) => {
+    setValue(next);
+    const at = next.match(/(?:^|\s)@([A-Za-z0-9_.-]*)$/);
+    if (at) {
+      setMentionOpen(true);
+      setMentionQuery(at[1] ?? "");
+    } else {
+      setMentionOpen(false);
+      setMentionQuery("");
+    }
+  };
+
+  const insertMention = (handle: string) => {
+    setValue((v) =>
+      v.replace(/(?:^|\s)@([A-Za-z0-9_.-]*)$/, (match) => {
+        const prefix = match.startsWith("@") ? "" : (match[0] ?? "");
+        return `${prefix}@${handle} `;
+      }),
+    );
+    setMentionOpen(false);
+    setMentionQuery("");
+    inputRef.current?.focus();
+  };
 
   useEffect(() => {
     const onInsert = (e: Event) => {
@@ -664,8 +749,26 @@ export function Composer({
           ))}
         </div>
       )}
+      {mentionOpen && mentionCandidates.length > 0 ? (
+        <div className="mb-1 max-h-48 overflow-y-auto rounded-[8px] bg-[#2b2d31] py-1 shadow-lg">
+          {mentionCandidates.map((u) => (
+            <button
+              key={u.id}
+              type="button"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-dc-blurple hover:text-white"
+              onClick={() => insertMention(u.handle)}
+            >
+              {u.avatar ? <Avatar src={u.avatar} alt="" size={24} /> : <AtSign className="h-4 w-4" />}
+              <span className="text-[14px] font-medium">{u.name}</span>
+              {u.handle !== u.name ? (
+                <span className="text-[12px] opacity-70">@{u.handle}</span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div
-        className={`flex items-center gap-4 bg-dc-input px-4 ${replyTo || pendingFiles.length ? "rounded-b-[8px]" : "rounded-[8px]"} ${!canSend ? "opacity-70" : ""}`}
+        className={`flex items-center gap-4 bg-dc-input px-4 ${replyTo || pendingFiles.length || mentionOpen ? "rounded-b-[8px]" : "rounded-[8px]"} ${!canSend ? "opacity-70" : ""}`}
       >
         <input
           ref={fileRef}
@@ -689,15 +792,26 @@ export function Composer({
           <PlusCircle className="h-6 w-6" strokeWidth={1.8} />
         </button>
         <input
+          ref={inputRef}
           value={value}
           onChange={(e) => {
             const next = e.target.value;
-            setValue(next);
+            updateValueWithMentions(next);
             if (canSend && next.trim()) onTyping?.();
             else onStopTyping?.();
           }}
           onBlur={() => onStopTyping?.()}
           onKeyDown={(e) => {
+            if (mentionOpen && e.key === "Escape") {
+              e.preventDefault();
+              setMentionOpen(false);
+              return;
+            }
+            if (mentionOpen && e.key === "Tab" && mentionCandidates[0]) {
+              e.preventDefault();
+              insertMention(mentionCandidates[0].handle);
+              return;
+            }
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               void submit();
@@ -744,7 +858,16 @@ export function Composer({
           >
             <Smile className="h-6 w-6" strokeWidth={1.8} />
           </button>
-          <button type="button" className="hover:text-dc-normal" title="Mention" disabled={!canSend}>
+          <button
+            type="button"
+            className="hover:text-dc-normal"
+            title="Mention"
+            disabled={!canSend}
+            onClick={() => {
+              updateValueWithMentions(`${value}${value && !value.endsWith(" ") ? " " : ""}@`);
+              inputRef.current?.focus();
+            }}
+          >
             <AtSign className="h-6 w-6" strokeWidth={1.8} />
           </button>
         </div>

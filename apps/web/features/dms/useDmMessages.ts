@@ -214,7 +214,14 @@ export function useDmMessages(dmId: string | undefined) {
               banner_url: null,
               bio: null,
               pronouns: null,
+              phone: null,
               accent_color: me.color ?? null,
+              banner_color: null,
+              nameplate: null,
+              avatar_decoration: null,
+              profile_effect: null,
+              profile_frame: null,
+              display_name_font: null,
               status: me.status === "offline" ? "invisible" : me.status,
               custom_status: null,
               custom_status_emoji: null,
@@ -262,9 +269,53 @@ export function useDmMessages(dmId: string | undefined) {
     [dmId, send],
   );
 
+  const editMessage = useCallback(
+    async (messageId: string, content: string) => {
+      if (!dmId) return;
+      const res = await fetch(`/api/v1/dms/${dmId}/messages/${messageId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error?.message ?? "Edit failed");
+      if (json.data) {
+        queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) =>
+          upsertDm(old, json.data as DmMessageDto),
+        );
+      }
+    },
+    [dmId, queryClient, queryKey],
+  );
+
+  const deleteMessage = useCallback(
+    async (messageId: string) => {
+      if (!dmId) return;
+      const res = await fetch(`/api/v1/dms/${dmId}/messages/${messageId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok && res.status !== 204) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error?.message ?? "Delete failed");
+      }
+      queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((p) => ({
+            data: p.data.filter((m) => m.id !== messageId),
+          })),
+        };
+      });
+    },
+    [dmId, queryClient, queryKey],
+  );
+
   return {
     messages,
     sendMessage,
+    editMessage,
+    deleteMessage,
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,

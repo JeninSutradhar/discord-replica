@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useDiscordApp } from "@/lib/discord-app-context";
+import { useServerPermissions } from "@/features/permissions/useServerPermissions";
 
 export function ServerMenu() {
   const [serverId, setServerId] = useState<string | null>(null);
@@ -9,6 +10,7 @@ export function ServerMenu() {
   const { openInvite, openCreateChannel, servers, refreshServers } = useDiscordApp();
   const router = useRouter();
   const server = servers.find((s) => s.id === serverId);
+  const { data: perms } = useServerPermissions(serverId);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -35,41 +37,69 @@ export function ServerMenu() {
     }
   };
 
+  const canManageServer = perms?.manage_server || perms?.is_owner;
+  const canManageChannels = perms?.manage_channels || perms?.is_owner;
+  const canInvite = perms?.create_instant_invite !== false;
+
   const items = [
-    {
-      label: "Invite People",
-      action: () => {
-        openInvite(serverId);
-        setServerId(null);
-      },
-      accent: true,
-    },
-    {
-      label: "Server Settings",
-      action: () => {
-        router.push(`/servers/${serverId}/settings/overview`);
-        setServerId(null);
-      },
-    },
-    {
-      label: "Create Channel",
-      action: () => {
-        openCreateChannel(serverId);
-        setServerId(null);
-      },
-    },
-    {
-      label: "Edit Server Profile",
-      action: () => {
-        router.push("/settings/profiles");
-        setServerId(null);
-      },
-    },
+    ...(canInvite
+      ? [
+          {
+            label: "Invite People",
+            action: () => {
+              openInvite(serverId);
+              setServerId(null);
+            },
+            accent: true,
+            danger: false,
+          },
+        ]
+      : []),
+    ...(canManageServer
+      ? [
+          {
+            label: "Server Settings",
+            action: () => {
+              router.push(`/servers/${serverId}/settings/overview`);
+              setServerId(null);
+            },
+            accent: false,
+            danger: false,
+          },
+        ]
+      : []),
+    ...(canManageChannels
+      ? [
+          {
+            label: "Create Channel",
+            action: () => {
+              openCreateChannel(serverId);
+              setServerId(null);
+            },
+            accent: false,
+            danger: false,
+          },
+        ]
+      : []),
+    ...(canManageServer
+      ? [
+          {
+            label: "Edit Server Profile",
+            action: () => {
+              router.push(`/servers/${serverId}/settings/overview`);
+              setServerId(null);
+            },
+            accent: false,
+            danger: false,
+          },
+        ]
+      : []),
     {
       label: leaving ? "Leaving…" : "Leave Server",
       action: () => {
         void leave();
       },
+      accent: false,
       danger: true,
     },
   ];

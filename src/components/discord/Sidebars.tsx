@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { dmList, getUser, type Server } from "@/lib/discord-data";
+import { useDiscordApp } from "@/lib/discord-app-context";
 import { Avatar, ChannelIcon, UnreadBadge } from "./primitives";
 import {
   ChevronDown,
@@ -16,44 +18,75 @@ import {
   Radio,
   Lock,
   ChevronRight,
+  Search,
+  ClipboardList,
 } from "lucide-react";
 
-export function DmSidebar({
-  activeDm,
-  onSelect,
-}: {
-  activeDm: string;
-  onSelect: (id: string) => void;
-}) {
+export function DmSidebar({ activeDm, activeNav }: { activeDm?: string; activeNav?: string }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const nav = [
     { icon: Users, label: "Friends", badge: 1 },
-    { icon: Sparkles, label: "Nitro" },
-    { icon: Store, label: "Shop" },
-    { icon: Compass, label: "Quests" },
+    { icon: Sparkles, label: "Nitro", to: "/channels/nitro" as const },
+    { icon: Store, label: "Shop", to: "/channels/shop" as const },
+    { icon: Compass, label: "Quests", to: "/channels/quests" as const },
   ];
+
   return (
     <>
       <div className="flex h-12 shrink-0 items-center px-2.5 shadow-[0_1px_0_rgba(0,0,0,0.2),0_1.5px_0_rgba(0,0,0,0.05)]">
         <button
           type="button"
           className="h-7 w-full rounded-[4px] bg-dc-rail px-1.5 text-left text-[13px] font-medium text-dc-muted transition-colors hover:bg-[#1a1b1e]"
+          onClick={() => {
+            /* quick switcher opened from AppShell shortcuts */
+            document.dispatchEvent(new CustomEvent("dc-open-quick-switcher"));
+          }}
         >
           Find or start a conversation
         </button>
       </div>
       <div className="dc-scroll flex-1 overflow-y-auto pt-2">
         <div className="px-2">
-          {nav.map((n) => (
-            <button
-              key={n.label}
-              type="button"
-              className="group mb-0.5 flex h-[42px] w-full items-center gap-3 rounded-[4px] px-2 text-dc-muted transition-colors hover:bg-dc-modifier-hover hover:text-dc-header"
-            >
-              <n.icon className="h-6 w-6" strokeWidth={1.8} />
-              <span className="flex-1 text-left text-[16px] leading-5 font-medium">{n.label}</span>
-              {n.badge && <UnreadBadge count={n.badge} />}
-            </button>
-          ))}
+          {nav.map((n) => {
+            const active =
+              activeNav === n.label.toLowerCase() ||
+              (n.label === "Friends" && (pathname === "/channels/@me" || pathname === "/channels/@me/"));
+            const className = cn(
+              "group mb-0.5 flex h-[42px] w-full items-center gap-3 rounded-[4px] px-2 transition-colors",
+              active
+                ? "bg-dc-modifier-selected text-dc-header"
+                : "text-dc-muted hover:bg-dc-modifier-hover hover:text-dc-header",
+            );
+            const inner = (
+              <>
+                <n.icon className="h-6 w-6" strokeWidth={1.8} />
+                <span className="flex-1 text-left text-[16px] leading-5 font-medium">{n.label}</span>
+                {"badge" in n && n.badge ? <UnreadBadge count={n.badge} /> : null}
+                {n.label === "Nitro" && !active && (
+                  <span className="rounded-[3px] bg-dc-blurple px-1 text-[10px] font-bold text-white uppercase">
+                    New
+                  </span>
+                )}
+              </>
+            );
+            if (n.label === "Friends") {
+              return (
+                <Link
+                  key={n.label}
+                  to="/channels/$serverId"
+                  params={{ serverId: "@me" }}
+                  className={className}
+                >
+                  {inner}
+                </Link>
+              );
+            }
+            return (
+              <Link key={n.label} to={n.to} className={className}>
+                {inner}
+              </Link>
+            );
+          })}
         </div>
         <div className="mt-4 flex h-6 items-center justify-between px-[18px]">
           <span className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-dc-muted uppercase hover:text-dc-header">
@@ -66,10 +99,10 @@ export function DmSidebar({
             const u = getUser(dm.userId);
             const active = activeDm === dm.id;
             return (
-              <button
+              <Link
                 key={dm.id}
-                type="button"
-                onClick={() => onSelect(dm.id)}
+                to="/channels/$serverId/$channelId"
+                params={{ serverId: "@me", channelId: dm.id }}
                 className={cn(
                   "group mb-0.5 flex h-[42px] w-full items-center gap-3 rounded-[4px] px-2 transition-colors",
                   active
@@ -79,17 +112,7 @@ export function DmSidebar({
               >
                 <Avatar src={u.avatar} alt={u.name} size={32} status={u.status} />
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="flex items-center gap-1">
-                    <span className="truncate text-[16px] leading-5 font-medium">{u.name}</span>
-                    {u.tag && (
-                      <span
-                        className="shrink-0 rounded-[3px] px-1 text-[10px] leading-[14px] font-bold text-white uppercase"
-                        style={{ backgroundColor: u.tag.kind === "bot" ? "#5865f2" : "#3f4147" }}
-                      >
-                        {u.tag.label}
-                      </span>
-                    )}
-                  </span>
+                  <span className="block truncate text-[16px] leading-5 font-medium">{u.name}</span>
                   {u.activity && (
                     <span className="block truncate text-[12px] leading-4 text-dc-muted">
                       {u.activity}
@@ -100,7 +123,7 @@ export function DmSidebar({
                   className="hidden h-4 w-4 shrink-0 text-dc-muted group-hover:block"
                   strokeWidth={2.2}
                 />
-              </button>
+              </Link>
             );
           })}
         </div>
@@ -112,18 +135,19 @@ export function DmSidebar({
 export function ServerSidebar({
   server,
   activeChannel,
-  onSelect,
 }: {
   server: Server;
   activeChannel: string;
-  onSelect: (id: string) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const { openModal, openInvite, openCreateChannel, joinVoice, voiceChannel } = useDiscordApp();
+  const boost = server.boostGoal ?? { current: 0, target: 36 };
 
   return (
     <>
       <button
         type="button"
+        onClick={() => document.dispatchEvent(new CustomEvent("dc-server-menu", { detail: server.id }))}
         className="flex h-12 shrink-0 items-center justify-between px-4 text-dc-header shadow-[0_1px_0_rgba(0,0,0,0.2),0_1.5px_0_rgba(0,0,0,0.05)] transition-colors hover:bg-dc-modifier-hover"
       >
         <span className="flex min-w-0 items-center gap-1.5">
@@ -143,9 +167,31 @@ export function ServerSidebar({
           >
             <span>Boost Goal</span>
             <span className="flex items-center gap-1 text-[12px] font-medium text-dc-muted">
-              0/36 Boosts <ChevronRight className="h-3.5 w-3.5" />
+              {boost.current}/{boost.target} Boosts <ChevronRight className="h-3.5 w-3.5" />
             </span>
           </button>
+          <div className="mb-2 h-1 overflow-hidden rounded-full bg-dc-rail">
+            <div
+              className="h-full rounded-full bg-[#ff73fa]"
+              style={{ width: `${Math.min(100, (boost.current / boost.target) * 100)}%` }}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => openModal("browse-channels")}
+            className="mb-0.5 flex h-8 w-full items-center gap-1.5 rounded-[4px] px-2 text-dc-muted transition-colors hover:bg-dc-modifier-hover hover:text-dc-normal"
+          >
+            <Search className="h-5 w-5" strokeWidth={1.9} />
+            <span className="text-[16px] leading-5 font-medium">Browse Channels</span>
+          </button>
+          <Link
+            to="/channels/$serverId/$channelId"
+            params={{ serverId: server.id, channelId: "rules" }}
+            className="mb-0.5 flex h-8 w-full items-center gap-1.5 rounded-[4px] px-2 text-dc-muted transition-colors hover:bg-dc-modifier-hover hover:text-dc-normal"
+          >
+            <ClipboardList className="h-5 w-5" strokeWidth={1.9} />
+            <span className="text-[16px] leading-5 font-medium">rules</span>
+          </Link>
           {[
             { icon: BookOpen, label: "Server Guide" },
             { icon: ListTree, label: "Channels & Roles" },
@@ -189,17 +235,44 @@ export function ServerSidebar({
                   strokeWidth={3}
                 />
                 <span className="truncate">{g.name}</span>
-                <Plus className="ml-auto hidden h-4 w-4 group-hover:block" strokeWidth={2.4} />
+                <Plus
+                  className="ml-auto hidden h-4 w-4 group-hover:block"
+                  strokeWidth={2.4}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openCreateChannel(server.id);
+                  }}
+                />
               </button>
               {g.channels
                 .filter((c) => !isCollapsed || c.id === activeChannel || c.unread)
                 .map((c) => {
                   const active = c.id === activeChannel;
+                  const inVoice =
+                    voiceChannel?.serverId === server.id && voiceChannel.channelId === c.id;
+                  if (c.kind === "voice") {
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => joinVoice(server.id, c.id)}
+                        className={cn(
+                          "group mb-0.5 flex h-8 w-full items-center gap-1.5 rounded-[4px] px-2 transition-colors",
+                          inVoice
+                            ? "bg-dc-modifier-selected text-dc-header"
+                            : "text-dc-muted hover:bg-dc-modifier-hover hover:text-dc-normal",
+                        )}
+                      >
+                        <ChannelIcon kind="voice" className="text-dc-faint" />
+                        <span className="truncate text-[16px] leading-5 font-medium">{c.name}</span>
+                      </button>
+                    );
+                  }
                   return (
-                    <button
+                    <Link
                       key={c.id}
-                      type="button"
-                      onClick={() => onSelect(c.id)}
+                      to="/channels/$serverId/$channelId"
+                      params={{ serverId: server.id, channelId: c.id }}
                       className={cn(
                         "group mb-0.5 flex h-8 w-full items-center gap-1.5 rounded-[4px] px-2 transition-colors",
                         active
@@ -217,19 +290,23 @@ export function ServerSidebar({
                       <span className="truncate text-[16px] leading-5 font-medium">{c.name}</span>
                       <span className="ml-auto flex shrink-0 items-center gap-1.5">
                         {c.isNew && (
-                          <span className="text-[12px] leading-4 font-semibold text-dc-header">
-                            1 New
+                          <span className="rounded-full bg-[#5865f2] px-1.5 text-[11px] leading-4 font-semibold text-white">
+                            {c.unread ? `${c.unread} New` : "1 New"}
                           </span>
                         )}
-                        {!!c.unread && <UnreadBadge count={c.unread} />}
+                        {!!c.unread && !c.isNew && <UnreadBadge count={c.unread} />}
                         {!c.unread && !c.isNew && (
                           <UserPlus
                             className="hidden h-4 w-4 text-dc-muted group-hover:block"
                             strokeWidth={2}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              openInvite(server.id);
+                            }}
                           />
                         )}
                       </span>
-                    </button>
+                    </Link>
                   );
                 })}
             </div>

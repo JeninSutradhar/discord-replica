@@ -14,6 +14,7 @@ import { setMe, upsertUsers, type User } from "@/lib/discord-data";
 import { channelsToGroups, membersToGroups, toUiServer } from "@/features/servers/mapToUi";
 import type { ChannelDto, ServerDto } from "@/features/servers/serialize";
 import type { MemberDto } from "@/features/servers/members";
+import { resolveAvatarUrl } from "@/features/uploads/avatar";
 
 export type ModalKind =
   | "create-server"
@@ -50,6 +51,7 @@ type DiscordAppState = {
   voiceError: string | null;
   voiceRemoteIds: string[];
   profileUserId: string | null;
+  profilePopout: { userId: string; x: number; y: number } | null;
   modal: ModalKind;
   replyTo: { messageId: string; authorId: string; text: string } | null;
   myStatus: Status;
@@ -79,6 +81,8 @@ type DiscordAppApi = DiscordAppState & {
   setVoiceError: (e: string | null) => void;
   setVoiceRemoteIds: (ids: string[] | ((prev: string[]) => string[])) => void;
   openProfile: (userId: string | null) => void;
+  openProfilePopout: (userId: string, anchor: { x: number; y: number }) => void;
+  closeProfilePopout: () => void;
   openModal: (modal: ModalKind) => void;
   closeModal: () => void;
   setReplyTo: (r: DiscordAppState["replyTo"]) => void;
@@ -89,6 +93,7 @@ type DiscordAppApi = DiscordAppState & {
   openCreateChannel: (serverId: string, parentId?: string | null) => void;
   openChannelSettings: (channelId: string) => void;
   addServer: (server: Server) => void;
+  updateMe: (patch: Partial<User>) => void;
 };
 
 const DiscordAppContext = createContext<DiscordAppApi | null>(null);
@@ -116,7 +121,12 @@ export function DiscordAppProvider({
   const [voiceLinkStatus, setVoiceLinkStatus] = useState<VoiceLinkStatus>("idle");
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [voiceRemoteIds, setVoiceRemoteIds] = useState<string[]>([]);
-  const [profileUserId, openProfile] = useState<string | null>(null);
+  const [profileUserId, setProfileUserId] = useState<string | null>(null);
+  const [profilePopout, setProfilePopout] = useState<{
+    userId: string;
+    x: number;
+    y: number;
+  } | null>(null);
   const [modal, setModal] = useState<ModalKind>(null);
   const [replyTo, setReplyTo] = useState<DiscordAppState["replyTo"]>(null);
   const [myStatus, setMyStatus] = useState<Status>(initialStatus);
@@ -150,8 +160,22 @@ export function DiscordAppProvider({
       }
       const json = await res.json();
       const list = (json.data as ServerDto[]) ?? [];
-      // Paint the rail immediately; channels load per-server on demand.
-      setServers(list.map((s) => toUiServer(s, [])));
+      setServers((prev) => {
+        const prevById = new Map(prev.map((s) => [s.id, s]));
+        return list.map((dto) => {
+          const existing = prevById.get(dto.id);
+          const next = toUiServer(dto, []);
+          if (!existing) return next;
+          return {
+            ...next,
+            groups: existing.groups.length ? existing.groups : next.groups,
+            memberGroups: existing.memberGroups.length
+              ? existing.memberGroups
+              : next.memberGroups,
+            messages: existing.messages,
+          };
+        });
+      });
     } finally {
       setServersLoading(false);
     }
@@ -179,9 +203,7 @@ export function DiscordAppProvider({
       members.map((m) => ({
         id: m.user.id,
         name: m.nickname ?? m.user.display_name,
-        avatar:
-          m.user.avatar_url ??
-          `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(m.user.username ?? m.user.id)}&radius=50`,
+        avatar: resolveAvatarUrl(m.user.avatar_url, m.user.username ?? m.user.id),
         status:
           m.user.status === "invisible"
             ? "offline"
@@ -192,6 +214,15 @@ export function DiscordAppProvider({
     setServers((prev) =>
       prev.map((s) => (s.id === serverId ? { ...s, memberGroups: groups } : s)),
     );
+  }, []);
+
+  const updateMe = useCallback((patch: Partial<User>) => {
+    setMeState((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...patch };
+      setMe(next);
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -213,6 +244,18 @@ export function DiscordAppProvider({
     setSpeakingIds([]);
   }, []);
 
+  const openProfile = useCallback((id: string | null) => {
+    setProfilePopout(null);
+    setProfileUserId(id);
+  }, []);
+
+  const openProfilePopout = useCallback((id: string, anchor: { x: number; y: number }) => {
+    setProfileUserId(null);
+    setProfilePopout({ userId: id, ...anchor });
+  }, []);
+
+  const closeProfilePopout = useCallback(() => setProfilePopout(null), []);
+
   const value = useMemo<DiscordAppApi>(
     () => ({
       servers,
@@ -228,6 +271,7 @@ export function DiscordAppProvider({
       voiceError,
       voiceRemoteIds,
       profileUserId,
+      profilePopout,
       modal,
       replyTo,
       myStatus,
@@ -254,6 +298,8 @@ export function DiscordAppProvider({
       setVoiceError,
       setVoiceRemoteIds,
       openProfile,
+      openProfilePopout,
+      closeProfilePopout,
       openModal: (m) => setModal(m),
       closeModal: () => {
         setModal(null);
@@ -278,6 +324,7 @@ export function DiscordAppProvider({
         setModal("channel-settings");
       },
       addServer: (server) => setServers((s) => [...s, server]),
+      updateMe,
     }),
     [
       servers,
@@ -293,6 +340,7 @@ export function DiscordAppProvider({
       voiceError,
       voiceRemoteIds,
       profileUserId,
+      profilePopout,
       modal,
       replyTo,
       myStatus,
@@ -308,6 +356,10 @@ export function DiscordAppProvider({
       loadServerMembers,
       joinVoice,
       leaveVoice,
+      openProfile,
+      openProfilePopout,
+      closeProfilePopout,
+      updateMe,
     ],
   );
 

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Inbox, CircleQuestionMark } from "lucide-react";
 import { DiscordAppProvider, useDiscordApp } from "@/lib/discord-app-context";
 import { setMe, type User } from "@/lib/discord-data";
+import { resolveAvatarUrl } from "@/features/uploads/avatar";
 import { ServerRail } from "./ServerRail";
 import { ModalHost } from "./modals/ModalHost";
 import { ServerMenu } from "./modals/ServerMenu";
@@ -97,10 +98,24 @@ function AppChrome({ children }: { children: React.ReactNode }) {
 
   if (isOverlay) {
     return (
-      <>
+      <div className="relative h-screen w-full overflow-hidden bg-dc-rail text-dc-normal">
+        {/* Dimmed app chrome behind settings popup */}
+        <div
+          className="pointer-events-none absolute inset-0 flex opacity-40"
+          aria-hidden
+        >
+          <div className="w-[72px] shrink-0 bg-dc-rail" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="h-8 bg-dc-rail" />
+            <div className="flex min-h-0 flex-1 overflow-hidden rounded-tl-[8px] bg-dc-sidebar">
+              <div className="w-60 bg-dc-sidebar" />
+              <div className="flex-1 bg-dc-chat" />
+            </div>
+          </div>
+        </div>
         {children}
         <ModalHost />
-      </>
+      </div>
     );
   }
 
@@ -132,6 +147,10 @@ export function AppShell({
     status: "online" | "idle" | "dnd" | "invisible";
     customStatus: string | null;
     avatarUrl: string | null;
+    bannerUrl?: string | null;
+    accentColor?: string | null;
+    bio?: string | null;
+    pronouns?: string | null;
   };
   children: React.ReactNode;
 }) {
@@ -139,14 +158,27 @@ export function AppShell({
     () => ({
       id: user.id,
       name: user.displayName,
-      avatar:
-        user.avatarUrl ||
-        `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(user.username ?? user.id)}&radius=50`,
+      avatar: resolveAvatarUrl(user.avatarUrl, user.username ?? user.id),
       status: user.status === "invisible" ? "offline" : user.status,
       activity: user.customStatus ?? undefined,
       tag: user.username ? { label: user.username, kind: "badge" } : undefined,
+      banner: user.bannerUrl ?? undefined,
+      color: user.accentColor ?? undefined,
+      bio: user.bio ?? undefined,
+      pronouns: user.pronouns ?? undefined,
     }),
-    [user.id, user.displayName, user.username, user.status, user.customStatus, user.avatarUrl],
+    [
+      user.id,
+      user.displayName,
+      user.username,
+      user.status,
+      user.customStatus,
+      user.avatarUrl,
+      user.bannerUrl,
+      user.accentColor,
+      user.bio,
+      user.pronouns,
+    ],
   );
 
   useEffect(() => {

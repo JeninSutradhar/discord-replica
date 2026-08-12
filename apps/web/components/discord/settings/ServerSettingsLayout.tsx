@@ -10,6 +10,10 @@ import { ServerRolesPanel } from "./ServerRolesPanel";
 import { ServerModerationPanel, ServerAuditPanel } from "./ServerModerationPanel";
 import { ChannelOverwritesPanel } from "./ChannelOverwritesPanel";
 import { ServerEmojiPanel, ServerAutomodPanel } from "./ServerEmojiAutomodPanels";
+import { ServerMembersPanel } from "./ServerMembersPanel";
+import { ServerInvitesPanel } from "./ServerInvitesPanel";
+import { ServerDeletePanel } from "./ServerDeletePanel";
+import { ServerIntegrationsPanel } from "./ServerIntegrationsPanel";
 
 const sections = [
   { id: "overview", label: "Overview" },
@@ -20,6 +24,7 @@ const sections = [
   { id: "members", label: "Members" },
   { id: "invites", label: "Invites" },
   { id: "moderation", label: "Safety Setup" },
+  { id: "integrations", label: "Integrations" },
   { id: "audit", label: "Audit Log" },
   { id: "delete", label: "Delete Server" },
 ];
@@ -78,6 +83,14 @@ export function ServerSettingsLayout({
             <ServerEmojiPanel serverId={serverId} />
           ) : section === "automod" ? (
             <ServerAutomodPanel serverId={serverId} />
+          ) : section === "members" ? (
+            <ServerMembersPanel serverId={serverId} />
+          ) : section === "invites" ? (
+            <ServerInvitesPanel serverId={serverId} />
+          ) : section === "delete" ? (
+            <ServerDeletePanel serverId={serverId} />
+          ) : section === "integrations" ? (
+            <ServerIntegrationsPanel serverId={serverId} />
           ) : (
             <>
               <h2 className="text-[20px] font-bold text-dc-header">

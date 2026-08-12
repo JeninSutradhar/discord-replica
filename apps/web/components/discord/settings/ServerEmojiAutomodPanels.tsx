@@ -107,6 +107,34 @@ export function ServerAutomodPanel({ serverId }: { serverId: string }) {
     await load();
   };
 
+  const toggle = async (ruleId: string, enabled: boolean) => {
+    setError(null);
+    const res = await fetch(`/api/v1/servers/${serverId}/automod/rules/${ruleId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled }),
+    });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      setError(json.error?.message ?? "Failed to update");
+      return;
+    }
+    await load();
+  };
+
+  const remove = async (ruleId: string) => {
+    if (!window.confirm("Delete this AutoMod rule?")) return;
+    const res = await fetch(`/api/v1/servers/${serverId}/automod/rules/${ruleId}`, {
+      method: "DELETE",
+    });
+    if (!res.ok && res.status !== 204) {
+      const json = await res.json().catch(() => ({}));
+      setError(json.error?.message ?? "Failed to delete");
+      return;
+    }
+    await load();
+  };
+
   return (
     <div className="space-y-4">
       <h2 className="text-[20px] font-bold text-dc-header">AutoMod</h2>
@@ -114,8 +142,29 @@ export function ServerAutomodPanel({ serverId }: { serverId: string }) {
       <p className="text-[14px] text-dc-muted">Keyword rules block matching messages on send.</p>
       <ul className="space-y-1">
         {rules.map((r) => (
-          <li key={r.id} className="rounded bg-[#1e1f22] px-3 py-2 text-[13px]">
-            {r.name} — {(r.trigger_metadata?.keyword_filter ?? []).join(", ")}
+          <li
+            key={r.id}
+            className="flex items-center gap-2 rounded bg-[#1e1f22] px-3 py-2 text-[13px]"
+          >
+            <span className="min-w-0 flex-1 truncate">
+              {r.name} — {(r.trigger_metadata?.keyword_filter ?? []).join(", ")}
+            </span>
+            <button
+              type="button"
+              onClick={() => void toggle(r.id, !r.enabled)}
+              className={`h-7 rounded px-2 text-[12px] ${
+                r.enabled ? "bg-dc-green/20 text-dc-green" : "bg-[#3f4147] text-dc-muted"
+              }`}
+            >
+              {r.enabled ? "On" : "Off"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void remove(r.id)}
+              className="h-7 rounded px-2 text-[12px] text-dc-red hover:bg-dc-red hover:text-white"
+            >
+              Delete
+            </button>
           </li>
         ))}
       </ul>

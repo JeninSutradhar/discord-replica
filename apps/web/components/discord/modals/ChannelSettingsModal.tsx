@@ -81,6 +81,32 @@ export function ChannelSettingsModal({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const move = async (dir: -1 | 1) => {
+    const flat = server.groups.flatMap((g) => g.channels);
+    const idx = flat.findIndex((c) => c.id === channel.id);
+    const swap = flat[idx + dir];
+    if (!swap || idx < 0) return;
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/v1/servers/${server.id}/channels/positions`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        positions: [
+          { id: channel.id, position: idx + dir },
+          { id: swap.id, position: idx },
+        ],
+      }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      setError(json.error?.message ?? "Could not reorder channel");
+      return;
+    }
+    await loadServerChannels(server.id);
+  };
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div
@@ -119,6 +145,25 @@ export function ChannelSettingsModal({ onClose }: { onClose: () => void }) {
         ) : null}
 
         {error ? <p className="mt-3 text-[13px] text-dc-red">{error}</p> : null}
+
+        <div className="mt-4 flex gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void move(-1)}
+            className="h-8 rounded bg-[#4e5058] px-3 text-[12px] text-white hover:bg-[#6d6f78] disabled:opacity-50"
+          >
+            Move Up
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void move(1)}
+            className="h-8 rounded bg-[#4e5058] px-3 text-[12px] text-white hover:bg-[#6d6f78] disabled:opacity-50"
+          >
+            Move Down
+          </button>
+        </div>
 
         <div className="mt-6 flex items-center justify-between gap-3">
           <button

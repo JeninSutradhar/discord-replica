@@ -4,6 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Users } from "lucide-react";
 import { useDiscordApp } from "@/lib/discord-app-context";
+import {
+  serverBannerGradient,
+  serverDefaultIconUrl,
+  serverIconGradient,
+  serverInitials,
+} from "@/features/servers/visualDefaults";
 
 type DiscoverServer = {
   id: string;
@@ -98,49 +104,74 @@ export function DiscoverPage() {
             No communities to discover yet. Enable Discover in Server Settings → Overview.
           </p>
         ) : null}
-        {list.map((s) => (
-          <article key={s.id} className="overflow-hidden rounded-[8px] bg-[#2b2d31]">
-            <div className="h-24 bg-dc-blurple/40" />
-            <div className="relative px-4 pt-8 pb-4">
-              {s.icon_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={s.icon_url}
-                  alt=""
-                  className="absolute -top-6 left-4 h-12 w-12 rounded-[12px] border-4 border-[#2b2d31] object-cover"
+        {list.map((s) => {
+          const initials = serverInitials(s.name);
+          const banner = serverBannerGradient(s.id);
+          const iconBg = serverIconGradient(s.id);
+          return (
+            <article key={s.id} className="overflow-hidden rounded-[8px] bg-[#2b2d31]">
+              <div className="relative h-28 overflow-hidden">
+                <div className="absolute inset-0" style={{ background: banner }} />
+                <div
+                  className="absolute inset-0 opacity-30"
+                  style={{
+                    backgroundImage:
+                      "radial-gradient(circle at 20% 30%, rgba(255,255,255,0.35), transparent 45%), radial-gradient(circle at 80% 70%, rgba(0,0,0,0.25), transparent 40%)",
+                  }}
                 />
-              ) : (
-                <div className="absolute -top-6 left-4 flex h-12 w-12 items-center justify-center rounded-[12px] border-4 border-[#2b2d31] bg-dc-blurple text-lg font-bold text-white">
-                  {s.name.slice(0, 1)}
-                </div>
-              )}
-              <h3 className="text-[16px] font-bold text-dc-header">{s.name}</h3>
-              <p className="mt-1 line-clamp-2 text-[14px] text-dc-muted">
-                {s.description || "A Discord community"}
-              </p>
-              <div className="mt-3 flex items-center gap-3 text-[12px] text-dc-muted">
-                <span className="flex items-center gap-1">
-                  <Users className="h-3 w-3" /> {s.approximate_member_count} Members
-                </span>
               </div>
-              <button
-                type="button"
-                disabled={joiningId === s.id}
-                onClick={() => void joinServer(s.id)}
-                className="mt-4 h-9 w-full rounded-[3px] bg-dc-blurple text-[14px] font-medium text-white hover:bg-dc-blurple-hover disabled:opacity-60"
-              >
-                {joiningId === s.id ? "Joining…" : "Join Server"}
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal("join-server")}
-                className="mt-2 w-full text-center text-[12px] text-dc-link hover:underline"
-              >
-                Have an invite instead?
-              </button>
-            </div>
-          </article>
-        ))}
+              <div className="relative px-4 pt-8 pb-4">
+                {s.icon_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={s.icon_url}
+                    alt=""
+                    className="absolute -top-6 left-4 h-12 w-12 rounded-[12px] border-4 border-[#2b2d31] object-cover"
+                  />
+                ) : (
+                  <div
+                    className="absolute -top-6 left-4 h-12 w-12 overflow-hidden rounded-[12px] border-4 border-[#2b2d31] shadow-md"
+                    style={{ background: iconBg }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={serverDefaultIconUrl(s.id)}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover opacity-55"
+                    />
+                    <span className="relative z-[1] flex h-full w-full items-center justify-center text-[15px] font-bold tracking-wide text-white drop-shadow">
+                      {initials}
+                    </span>
+                  </div>
+                )}
+                <h3 className="text-[16px] font-bold text-dc-header">{s.name}</h3>
+                <p className="mt-1 line-clamp-2 text-[14px] text-dc-muted">
+                  {s.description || "A Discord community"}
+                </p>
+                <div className="mt-3 flex items-center gap-3 text-[12px] text-dc-muted">
+                  <span className="flex items-center gap-1">
+                    <Users className="h-3 w-3" /> {s.approximate_member_count} Members
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={joiningId === s.id}
+                  onClick={() => void joinServer(s.id)}
+                  className="mt-4 h-9 w-full rounded-[3px] bg-dc-blurple text-[14px] font-medium text-white hover:bg-dc-blurple-hover disabled:opacity-60"
+                >
+                  {joiningId === s.id ? "Joining…" : "Join Server"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openModal("join-server")}
+                  className="mt-2 w-full text-center text-[12px] text-dc-link hover:underline"
+                >
+                  Have an invite instead?
+                </button>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import { FriendsPage } from "./home/FriendsPage";
 import { NitroPage, ShopPage, QuestsPage } from "./home/HomePages";
 import { useChannelPermissions } from "@/features/permissions/useChannelPermissions";
 import { useTyping } from "@/features/typing/useTyping";
+import { ChannelSkeleton, CenteredSpinner, LoadingSpinner, MessageSkeleton } from "./loading/Skeletons";
 
 export function HomeSidebarLayout({
   children,
@@ -100,6 +101,15 @@ function GuildChat({
   const { data: perms } = useChannelPermissions(channelId);
   const { typingLabel, notifyTyping, stopTyping } = useTyping(channelId);
   const canSend = perms?.send_messages !== false;
+  const canPin = perms?.manage_messages === true;
+
+  const handlePin = async (messageId: string, pinned: boolean) => {
+    try {
+      await pinMessage(messageId, pinned);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Pin failed");
+    }
+  };
 
   useEffect(() => {
     void loadServerChannels(serverId);
@@ -116,9 +126,13 @@ function GuildChat({
 
   if (serversLoading && !server) {
     return (
-      <div className="flex flex-1 items-center justify-center text-dc-muted">
-        Loading server…
-      </div>
+      <>
+        <div className="flex w-60 shrink-0 flex-col bg-dc-sidebar">
+          <ChannelSkeleton />
+          <UserPanel />
+        </div>
+        <CenteredSpinner label="Loading server…" />
+      </>
     );
   }
   if (!server) {
@@ -151,15 +165,14 @@ function GuildChat({
               <button
                 type="button"
                 onClick={loadOlder}
-                className="px-4 py-2 text-left text-[12px] text-dc-link hover:underline"
+                className="flex items-center gap-2 px-4 py-2 text-left text-[12px] text-dc-link hover:underline"
               >
+                {isFetchingOlder ? <LoadingSpinner size={14} /> : null}
                 {isFetchingOlder ? "Loading…" : "Load older messages"}
               </button>
             ) : null}
             {isLoading ? (
-              <div className="flex flex-1 items-center justify-center text-dc-muted">
-                Loading messages…
-              </div>
+              <MessageSkeleton />
             ) : (
               <MessageList
                 messages={messages}
@@ -167,7 +180,7 @@ function GuildChat({
                 subtitle={`This is the start of the #${channel?.name ?? ""} channel.`}
                 channelId={channelId}
                 onToggleReaction={toggleReaction}
-                onPin={pinMessage}
+                onPin={canPin ? handlePin : undefined}
                 onEdit={editMessage}
                 onDelete={deleteMessage}
               />
@@ -200,6 +213,8 @@ export function ChannelView({ serverId, channelId }: { serverId: string; channel
   const {
     messages,
     sendMessage,
+    editMessage,
+    deleteMessage,
     isLoading,
     hasOlder,
     loadOlder,
@@ -254,6 +269,9 @@ export function ChannelView({ serverId, channelId }: { serverId: string; channel
               avatar={dm.avatar || dmUser.avatar}
               title={dm.name}
               subtitle={`This is the beginning of your direct message history with ${dm.name}.`}
+              channelId={dm.id}
+              onEdit={editMessage}
+              onDelete={deleteMessage}
             />
           )}
           <Composer

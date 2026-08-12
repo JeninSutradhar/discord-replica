@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { requireUser } from "@/features/servers/auth";
+import { avatarPublicUrl } from "@/features/uploads/urls";
 
 type Ctx = { params: Promise<{ serverId: string }> };
 
@@ -41,7 +42,7 @@ export async function GET(_request: Request, context: Ctx) {
         id: p.id,
         username: p.username,
         display_name: p.display_name,
-        avatar_url: p.avatar_path,
+        avatar_url: avatarPublicUrl(p.avatar_path),
         status: p.status,
       });
     }

@@ -5,6 +5,7 @@ import { CreateChannelModal } from "./CreateChannelModal";
 import { ChannelSettingsModal } from "./ChannelSettingsModal";
 import { BrowseChannelsModal } from "./BrowseChannelsModal";
 import { ProfileModal } from "./ProfileModal";
+import { UserPopout } from "./UserPopout";
 import { StatusPicker } from "./StatusPicker";
 import { EmojiPicker, GifPicker, StickerPicker } from "../pickers/MediaPickers";
 import { PinsPopout, InboxPopout, ThreadsPanel, SearchPopout } from "./PinsPopout";
@@ -12,7 +13,14 @@ import { QuickSwitcher } from "./QuickSwitcher";
 import { CreateGroupDmModal } from "./CreateGroupDmModal";
 
 export function ModalHost() {
-  const { modal, closeModal, profileUserId, openProfile } = useDiscordApp();
+  const {
+    modal,
+    closeModal,
+    profileUserId,
+    openProfile,
+    profilePopout,
+    closeProfilePopout,
+  } = useDiscordApp();
 
   return (
     <>
@@ -32,6 +40,18 @@ export function ModalHost() {
       {modal === "status" && <StatusPicker onClose={closeModal} />}
       {modal === "search" && <SearchPopout onClose={closeModal} />}
       {modal === "create-group-dm" && <CreateGroupDmModal onClose={closeModal} />}
+      {profilePopout ? (
+        <UserPopout
+          userId={profilePopout.userId}
+          anchor={{ x: profilePopout.x, y: profilePopout.y }}
+          onClose={closeProfilePopout}
+          onViewFull={() => {
+            const id = profilePopout.userId;
+            closeProfilePopout();
+            openProfile(id);
+          }}
+        />
+      ) : null}
       {profileUserId && (
         <ProfileModal userId={profileUserId} onClose={() => openProfile(null)} />
       )}

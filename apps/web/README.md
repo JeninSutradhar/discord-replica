@@ -6,7 +6,9 @@ Next.js 15 App Router + Supabase. Prototype (TanStack Start / mock UI) remains a
 
 ## Setup
 
-1. Copy env and fill keys from Supabase project **Discord-replica** (`zvwvjvsedracyxzbqcnd`) → **Settings → API**:
+Full open-source setup (own Supabase project, migrations, seed, deploy): **[SETUP.md](../../SETUP.md)**.
+
+1. Copy env and fill keys from **your** Supabase project → **Settings → API**:
 
 ```bash
 cp .env.example .env.local

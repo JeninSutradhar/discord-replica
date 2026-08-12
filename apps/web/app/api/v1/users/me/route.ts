@@ -50,8 +50,22 @@ export async function PATCH(request: Request) {
     return jsonValidationError(parsed.error);
   }
 
-  const { avatar_media_id, banner_media_id, ...fields } = parsed.data;
+  const { avatar_media_id, banner_media_id, username, ...fields } = parsed.data;
   const update: TablesUpdate<"profiles"> = { ...fields };
+
+  if (username !== undefined) {
+    const next = username.toLowerCase();
+    const { data: taken } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("username", next)
+      .neq("id", user.id)
+      .maybeSingle();
+    if (taken) {
+      return jsonError("username_taken", "That username is already taken", 409);
+    }
+    update.username = next;
+  }
 
   if (avatar_media_id !== undefined) {
     if (avatar_media_id === null) {

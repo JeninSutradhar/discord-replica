@@ -11,6 +11,7 @@ export type User = {
   activity?: string;
   bio?: string;
   banner?: string;
+  pronouns?: string;
   memberSince?: string;
 };
 
@@ -24,6 +25,7 @@ export type Message = {
   reactions?: { emoji: string; count: number; me?: boolean }[];
   reply?: { authorId: string; text: string };
   dayDivider?: string;
+  pinned?: boolean;
 };
 
 export type Channel = {

@@ -1,6 +1,7 @@
 import type { Message } from "@/lib/discord-data";
 import { upsertUser } from "@/lib/discord-data";
 import type { MessageDto } from "@/features/messages/serialize";
+import { resolveAvatarUrl } from "@/features/uploads/avatar";
 
 function formatTime(iso: string) {
   try {
@@ -36,7 +37,10 @@ export function toUiMessages(dtos: MessageDto[]): Message[] {
       upsertUser({
         id: dto.author.id,
         name: dto.author.display_name,
-        avatar: dto.author.avatar_url ?? "",
+        avatar: resolveAvatarUrl(
+          dto.author.avatar_url,
+          dto.author.username ?? dto.author.id,
+        ),
         color: dto.author.accent_color ?? undefined,
         status:
           dto.author.status === "invisible" ? "offline" : (dto.author.status as "online"),
@@ -50,6 +54,7 @@ export function toUiMessages(dtos: MessageDto[]): Message[] {
       authorId: dto.author?.id ?? "unknown",
       time: formatTime(dto.timestamp),
       content: dto.content,
+      pinned: dto.pinned,
     };
 
     if (day !== lastDay) {

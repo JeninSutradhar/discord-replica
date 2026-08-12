@@ -3,6 +3,7 @@ import { useRouter, usePathname } from "next/navigation";
 
 import { useDiscordApp } from "@/lib/discord-app-context";
 import { cn } from "@/lib/utils";
+import { serverIconGradient } from "@/features/servers/visualDefaults";
 import { Plus, Compass, Download } from "lucide-react";
 
 function Tooltip({ label }: { label: string }) {
@@ -88,10 +89,14 @@ export function ServerRail() {
             <Link
               href={`/channels/${s.id}/${firstChannel}`}
               className={cn(
-                "relative flex h-12 w-12 items-center justify-center overflow-hidden text-[15px] leading-[1.2] font-medium text-dc-header transition-all duration-200",
+                "relative flex h-12 w-12 items-center justify-center overflow-hidden text-[14px] leading-[1.2] font-bold text-white transition-all duration-200",
                 active ? "rounded-2xl" : "rounded-3xl hover:rounded-2xl",
               )}
-              style={{ backgroundColor: s.icon ? "transparent" : "#313338" }}
+              style={
+                s.icon
+                  ? { backgroundColor: "transparent" }
+                  : { background: serverIconGradient(s.id) }
+              }
             >
               {s.icon ? (
                 // eslint-disable-next-line @next/next/no-img-element

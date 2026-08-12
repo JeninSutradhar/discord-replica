@@ -103,9 +103,14 @@ export function useChannelMessages(channelId: string | undefined) {
     staleTime: 15_000,
   });
 
-  const dtos = flatten(query.data);
-  const messages: Message[] = useMemo(() => toUiMessages(dtos), [dtos]);
-  const latestId = dtos[dtos.length - 1]?.id;
+  const messages: Message[] = useMemo(
+    () => toUiMessages(flatten(query.data)),
+    [query.data],
+  );
+  const latestId = useMemo(() => {
+    const dtos = flatten(query.data);
+    return dtos[dtos.length - 1]?.id;
+  }, [query.data]);
 
   useEffect(() => {
     if (!channelId || !latestId || lastReadId.current === latestId) return;
@@ -121,6 +126,56 @@ export function useChannelMessages(channelId: string | undefined) {
     if (!channelId) return;
     const supabase = createClient();
     const filter = `channel_id=eq.${channelId}`;
+    const myId = me?.id;
+
+    const patchReaction = (
+      messageId: string,
+      emoji: string,
+      userId: string,
+      delta: 1 | -1,
+    ) => {
+      queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((p) => ({
+            data: p.data.map((m) => {
+              if (m.id !== messageId) return m;
+              const reactions = [...m.reactions];
+              const idx = reactions.findIndex((r) => r.emoji === emoji);
+              const isMe = userId === myId;
+              if (idx >= 0) {
+                const nextCount = reactions[idx].count + delta;
+                if (nextCount <= 0) {
+                  reactions.splice(idx, 1);
+                } else {
+                  reactions[idx] = {
+                    ...reactions[idx],
+                    count: nextCount,
+                    me: isMe
+                      ? delta > 0
+                        ? true
+                        : reactions[idx].me && userId === myId
+                          ? false
+                          : reactions[idx].me
+                      : reactions[idx].me,
+                  };
+                  if (isMe && delta < 0) {
+                    reactions[idx] = { ...reactions[idx], me: false };
+                  }
+                  if (isMe && delta > 0) {
+                    reactions[idx] = { ...reactions[idx], me: true };
+                  }
+                }
+              } else if (delta > 0) {
+                reactions.push({ emoji, count: 1, me: isMe });
+              }
+              return { ...m, reactions };
+            }),
+          })),
+        };
+      });
+    };
 
     const sub = supabase
       .channel(`messages:${channelId}`)
@@ -145,7 +200,6 @@ export function useChannelMessages(channelId: string | undefined) {
             return;
           }
 
-          // Soft patch for remote inserts/edits; enrichment (reactions/attachments) via light refetch only when needed
           if (payload.eventType === "UPDATE") {
             queryClient.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
               if (!old) return old;
@@ -168,8 +222,6 @@ export function useChannelMessages(channelId: string | undefined) {
             return;
           }
 
-          // INSERT from another client — invalidate once to get author enrichment
-          // Skip if we already have this id (our optimistic/confirmed send)
           const existing = queryClient.getQueryData<InfiniteData<MessagesPage>>(queryKey);
           const known = existing?.pages.some((p) => p.data.some((m) => m.id === row.id));
           if (known) return;
@@ -179,8 +231,26 @@ export function useChannelMessages(channelId: string | undefined) {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "message_reactions" },
-        () => {
-          void queryClient.invalidateQueries({ queryKey });
+        (payload) => {
+          const row = (payload.eventType === "DELETE" ? payload.old : payload.new) as {
+            message_id?: string;
+            emoji_name?: string;
+            user_id?: string;
+          };
+          if (!row.message_id || !row.emoji_name || !row.user_id) return;
+          const existing = queryClient.getQueryData<InfiniteData<MessagesPage>>(queryKey);
+          const known = existing?.pages.some((p) =>
+            p.data.some((m) => m.id === row.message_id),
+          );
+          if (!known) return;
+          // Skip own optimistic updates — toggleReaction already patched cache
+          if (row.user_id === myId) return;
+          patchReaction(
+            row.message_id,
+            row.emoji_name,
+            row.user_id,
+            payload.eventType === "DELETE" ? -1 : 1,
+          );
         },
       )
       .subscribe();
@@ -188,7 +258,7 @@ export function useChannelMessages(channelId: string | undefined) {
     return () => {
       void supabase.removeChannel(sub);
     };
-  }, [channelId, queryClient, queryKey]);
+  }, [channelId, queryClient, queryKey, me?.id]);
 
   const send = useMutation({
     mutationFn: async (vars: SendPayload & { nonce: string }) => {
@@ -222,7 +292,14 @@ export function useChannelMessages(channelId: string | undefined) {
               banner_url: null,
               bio: null,
               pronouns: null,
+              phone: null,
               accent_color: me.color ?? null,
+              banner_color: null,
+              nameplate: null,
+              avatar_decoration: null,
+              profile_effect: null,
+              profile_frame: null,
+              display_name_font: null,
               status: me.status === "offline" ? "invisible" : me.status,
               custom_status: null,
               custom_status_emoji: null,

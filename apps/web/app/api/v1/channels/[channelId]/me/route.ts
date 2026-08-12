@@ -27,6 +27,8 @@ export async function GET(_request: Request, context: Ctx) {
     view_channel: has(Permission.VIEW_CHANNEL),
     send_messages: has(Permission.SEND_MESSAGES),
     manage_messages: has(Permission.MANAGE_MESSAGES),
+    manage_channels: has(Permission.MANAGE_CHANNELS),
+    create_public_threads: has(Permission.CREATE_PUBLIC_THREADS),
     add_reactions: has(Permission.ADD_REACTIONS),
     manage_roles: has(Permission.MANAGE_ROLES),
   });

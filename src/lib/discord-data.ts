@@ -44,6 +44,7 @@ export type Server = {
   short: string;
   color: string;
   badge?: number;
+  boostGoal?: { current: number; target: number };
   groups: ChannelGroup[];
   messages: Record<string, Message[]>;
   memberGroups: { name: string; userIds: string[] }[];
@@ -522,12 +523,30 @@ Services Offered:
   },
   {
     id: "hundredx",
-    name: "100x School",
+    name: "100xSchool Bootcamp",
     icon: av("100x-school"),
     short: "100x",
     color: "#f0b232",
     badge: 4,
+    boostGoal: { current: 0, target: 36 },
     groups: [
+      {
+        id: "verification",
+        name: "Verification",
+        channels: [
+          { id: "how-to-verify", name: "how-to-verify", kind: "text" },
+          { id: "verify", name: "verify", kind: "text" },
+          { id: "help", name: "help", kind: "forum", isNew: true, unread: 22 },
+        ],
+      },
+      {
+        id: "info",
+        name: "Information",
+        channels: [
+          { id: "rules", name: "rules", kind: "text" },
+          { id: "announcements-hx", name: "announcements", kind: "announcement" },
+        ],
+      },
       {
         id: "cohort",
         name: "Cohort 3",
@@ -535,10 +554,33 @@ Services Offered:
           { id: "lectures", name: "lectures", kind: "announcement" },
           { id: "doubts", name: "doubts", kind: "text", unread: 4 },
           { id: "projects", name: "projects", kind: "text" },
+          { id: "lounge", name: "Lounge", kind: "voice" },
         ],
       },
     ],
     messages: {
+      verify: [
+        {
+          id: "v0",
+          authorId: "aditi",
+          time: "Yesterday at 11:37 AM",
+          dayDivider: "August 4, 2026",
+          content: "/verify",
+        },
+        {
+          id: "v1",
+          authorId: "carl",
+          time: "Yesterday at 11:37 AM",
+          content:
+            "**Discord Verification (Required)** 🔒\n\nWelcome to 100xSchool Bootcamp! Please verify to unlock the rest of the server.\n\n**Important Note** ⚠️\n1. Use the `/verify` command in this channel\n2. Complete the captcha prompt from Carl-bot\n3. Accept the server rules when prompted\n\n• Do not share verification codes\n• One account per student\n• Need help? Open a post in #help\n\n**Need Help?** 🆘\nPing @Mod or visit https://100x.dev/verify\n\nReady? Hit verify and let's go 🚀",
+          embed: {
+            title: "Discord Verification (Required)",
+            url: "https://100x.dev/verify",
+            description:
+              "Complete verification with Carl-bot to access cohort channels, lectures, and project help.",
+          },
+        },
+      ],
       doubts: [
         {
           id: "h1",
@@ -554,8 +596,20 @@ Services Offered:
           content: "typed RPC vs raw HTTP endpoints, basically",
         },
       ],
+      rules: [
+        {
+          id: "hx-r1",
+          authorId: "carl",
+          time: "1/5/26, 9:00 AM",
+          dayDivider: "January 5, 2026",
+          content: "1. Be respectful\n2. No spoilers without tags\n3. Keep homework help in #doubts",
+        },
+      ],
     },
-    memberGroups: [{ name: "Online", userIds: ["dev", "anish", "aditi"] }],
+    memberGroups: [
+      { name: "Online — 3", userIds: ["dev", "anish", "aditi"] },
+      { name: "Offline — 2", userIds: ["hx", "deleted"] },
+    ],
   },
   {
     id: "moonlight",

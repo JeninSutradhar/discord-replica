@@ -2,6 +2,7 @@ import { jsonError, jsonOk, jsonValidationError } from "@/lib/api";
 import { parseJsonBody, requireUser } from "@/features/servers/auth";
 import { toChannelDto } from "@/features/servers/serialize";
 import { createChannelSchema } from "@/lib/validators/servers";
+import { Permission } from "@/lib/permissions/bits";
 
 type Ctx = { params: Promise<{ serverId: string }> };
 
@@ -57,6 +58,14 @@ export async function POST(request: Request, context: Ctx) {
     return jsonError("forbidden", "Not a member of this server", 403);
   }
 
+  const { data: canManage } = await supabase.rpc("has_server_perm", {
+    p_server_id: serverId,
+    p_bit: Permission.MANAGE_CHANNELS,
+  });
+  if (!canManage) {
+    return jsonError("forbidden", "Missing MANAGE_CHANNELS permission", 403);
+  }
+
   let position = parsed.data.position;
   if (position === undefined) {
     const { data: maxRow } = await supabase
@@ -88,8 +97,10 @@ export async function POST(request: Request, context: Ctx) {
     .single();
 
   if (error) {
-    const status = /permission|policy/i.test(error.message) ? 403 : 400;
-    return jsonError(status === 403 ? "forbidden" : "create_failed", error.message, status);
+    if (/row-level security|permission|policy/i.test(error.message)) {
+      return jsonError("forbidden", "Missing MANAGE_CHANNELS permission", 403);
+    }
+    return jsonError("create_failed", error.message, 400);
   }
 
   return jsonOk(toChannelDto(data), 201);

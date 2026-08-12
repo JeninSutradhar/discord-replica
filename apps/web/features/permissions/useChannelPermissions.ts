@@ -8,6 +8,8 @@ export type ChannelMePerms = {
   view_channel: boolean;
   send_messages: boolean;
   manage_messages: boolean;
+  manage_channels: boolean;
+  create_public_threads: boolean;
   add_reactions: boolean;
   manage_roles: boolean;
 };

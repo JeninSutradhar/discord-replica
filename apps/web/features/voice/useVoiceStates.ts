@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { upsertUsers } from "@/lib/discord-data";
+import { resolveAvatarUrl } from "@/features/uploads/avatar";
 
 export type VoiceStateRow = {
   server_id: string;
@@ -39,9 +40,7 @@ export function useVoiceStates(serverId: string | undefined) {
         .map((r) => ({
           id: r.user!.id,
           name: r.user!.display_name ?? r.user!.username,
-          avatar:
-            r.user!.avatar_url ??
-            `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(r.user!.username)}&radius=50`,
+          avatar: resolveAvatarUrl(r.user!.avatar_url, r.user!.username),
           status:
             r.user!.status === "invisible"
               ? ("offline" as const)

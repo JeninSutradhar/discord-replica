@@ -1506,7 +1506,9 @@ export type Database = {
       profiles: {
         Row: {
           accent_color: string | null
+          avatar_decoration: string | null
           avatar_path: string | null
+          banner_color: string | null
           banner_path: string | null
           bio: string | null
           created_at: string
@@ -1516,13 +1518,18 @@ export type Database = {
           deleted_at: string | null
           discriminator: string | null
           display_name: string
+          display_name_font: string | null
           email_notifications: boolean
           flags: number
           id: string
           locale: string
           mfa_enabled_cache: boolean
+          nameplate: string | null
+          phone: string | null
           premium_since: string | null
           premium_type: number
+          profile_effect: string | null
+          profile_frame: string | null
           pronouns: string | null
           status: Database["public"]["Enums"]["user_status"]
           updated_at: string
@@ -1530,7 +1537,9 @@ export type Database = {
         }
         Insert: {
           accent_color?: string | null
+          avatar_decoration?: string | null
           avatar_path?: string | null
+          banner_color?: string | null
           banner_path?: string | null
           bio?: string | null
           created_at?: string
@@ -1540,13 +1549,18 @@ export type Database = {
           deleted_at?: string | null
           discriminator?: string | null
           display_name: string
+          display_name_font?: string | null
           email_notifications?: boolean
           flags?: number
           id: string
           locale?: string
           mfa_enabled_cache?: boolean
+          nameplate?: string | null
+          phone?: string | null
           premium_since?: string | null
           premium_type?: number
+          profile_effect?: string | null
+          profile_frame?: string | null
           pronouns?: string | null
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
@@ -1554,7 +1568,9 @@ export type Database = {
         }
         Update: {
           accent_color?: string | null
+          avatar_decoration?: string | null
           avatar_path?: string | null
+          banner_color?: string | null
           banner_path?: string | null
           bio?: string | null
           created_at?: string
@@ -1564,19 +1580,71 @@ export type Database = {
           deleted_at?: string | null
           discriminator?: string | null
           display_name?: string
+          display_name_font?: string | null
           email_notifications?: boolean
           flags?: number
           id?: string
           locale?: string
           mfa_enabled_cache?: boolean
+          nameplate?: string | null
+          phone?: string | null
           premium_since?: string | null
           premium_type?: number
+          profile_effect?: string | null
+          profile_frame?: string | null
           pronouns?: string | null
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
           username?: string
         }
         Relationships: []
+      }
+      profile_connections: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          provider: string
+          updated_at: string
+          url: string | null
+          user_id: string
+          username: string
+          verified: boolean
+          visibility: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          position?: number
+          provider: string
+          updated_at?: string
+          url?: string | null
+          user_id: string
+          username: string
+          verified?: boolean
+          visibility?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          provider?: string
+          updated_at?: string
+          url?: string | null
+          user_id?: string
+          username?: string
+          verified?: boolean
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_connections_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       server_bans: {
         Row: {

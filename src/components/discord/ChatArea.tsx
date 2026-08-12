@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { getUser, type Message, type Channel } from "@/lib/discord-data";
+import { useDiscordApp } from "@/lib/discord-app-context";
 import { Avatar, ChannelIcon } from "./primitives";
 import {
   Hash,
@@ -25,37 +26,60 @@ import {
   Video,
   UserPlus,
   CircleUser,
+  MessagesSquare,
 } from "lucide-react";
 
-function Toolbar({ dm }: { dm?: boolean }) {
-  const icons = dm ? [Phone, Video, Pin, UserPlus, CircleUser] : [Bell, Pin, Users];
+function Toolbar({ dm, onToggleMembers }: { dm?: boolean; onToggleMembers: () => void }) {
+  const { openModal } = useDiscordApp();
+  const icons = dm
+    ? [
+        { Icon: Phone, action: () => undefined },
+        { Icon: Video, action: () => undefined },
+        { Icon: Pin, action: () => openModal("pins") },
+        { Icon: UserPlus, action: () => undefined },
+        { Icon: CircleUser, action: onToggleMembers },
+      ]
+    : [
+        { Icon: MessagesSquare, action: () => openModal("threads") },
+        { Icon: Bell, action: () => undefined },
+        { Icon: Pin, action: () => openModal("pins") },
+        { Icon: Users, action: onToggleMembers },
+      ];
   return (
     <div className="flex items-center gap-4">
-      {icons.map((Icon, i) => (
+      {icons.map(({ Icon, action }, i) => (
         <button
           key={i}
           type="button"
+          onClick={action}
           className="text-dc-muted transition-colors hover:text-dc-normal"
         >
           <Icon className="h-6 w-6" strokeWidth={1.8} />
         </button>
       ))}
-      <div className="relative">
-        <input
-          placeholder={dm ? "Search" : "Search"}
-          className="h-6 w-[144px] rounded-[4px] bg-dc-rail px-1.5 pr-6 text-[14px] font-medium text-dc-normal placeholder:text-dc-muted focus:w-[240px] focus:outline-none"
-        />
-        <Search
-          className="pointer-events-none absolute top-1 right-1 h-4 w-4 text-dc-muted"
-          strokeWidth={2.4}
-        />
-      </div>
-      <button type="button" className="text-dc-muted transition-colors hover:text-dc-normal">
+      <button
+        type="button"
+        onClick={() => openModal("search")}
+        className="relative flex h-6 w-[144px] items-center rounded-[4px] bg-dc-rail px-1.5 text-[14px] font-medium text-dc-muted hover:text-dc-normal"
+      >
+        Search
+        <Search className="absolute top-1 right-1 h-4 w-4" strokeWidth={2.4} />
+      </button>
+      <button
+        type="button"
+        onClick={() => openModal("inbox")}
+        className="text-dc-muted transition-colors hover:text-dc-normal"
+      >
         <Inbox className="h-6 w-6" strokeWidth={1.8} />
       </button>
-      <button type="button" className="text-dc-muted transition-colors hover:text-dc-normal">
+      <a
+        href="https://support.discord.com"
+        target="_blank"
+        rel="noreferrer"
+        className="text-dc-muted transition-colors hover:text-dc-normal"
+      >
         <CircleQuestionMark className="h-6 w-6" strokeWidth={1.8} />
-      </button>
+      </a>
     </div>
   );
 }
@@ -103,27 +127,39 @@ export function ChatHeader({
           </>
         )}
       </div>
-      <div onClick={onToggleMembers}>
-        <Toolbar dm={!!u} />
+      <div onClick={(e) => e.stopPropagation()}>
+        <Toolbar dm={!!u} onToggleMembers={onToggleMembers} />
       </div>
     </header>
   );
 }
 
-function MessageActions() {
+function MessageActions({
+  onReply,
+}: {
+  onReply: () => void;
+}) {
+  const { openModal } = useDiscordApp();
   return (
     <div className="absolute -top-4 right-4 hidden items-center rounded-[4px] border border-black/10 bg-[#313338] shadow-[0_0_0_1px_rgba(30,31,34,0.6)] group-hover:flex">
-      {[Link2, MessageSquarePlus, Bookmark, Smile, Reply, Forward, MoreHorizontal].map(
-        (Icon, i) => (
-          <button
-            key={i}
-            type="button"
-            className="flex h-8 w-8 items-center justify-center text-dc-muted transition-colors hover:bg-dc-modifier-hover hover:text-dc-header"
-          >
-            <Icon className="h-5 w-5" strokeWidth={1.8} />
-          </button>
-        ),
-      )}
+      {[
+        { Icon: Link2, action: () => undefined },
+        { Icon: MessageSquarePlus, action: () => openModal("threads") },
+        { Icon: Bookmark, action: () => undefined },
+        { Icon: Smile, action: () => openModal("emoji") },
+        { Icon: Reply, action: onReply },
+        { Icon: Forward, action: () => undefined },
+        { Icon: MoreHorizontal, action: () => undefined },
+      ].map(({ Icon, action }, i) => (
+        <button
+          key={i}
+          type="button"
+          onClick={action}
+          className="flex h-8 w-8 items-center justify-center text-dc-muted transition-colors hover:bg-dc-modifier-hover hover:text-dc-header"
+        >
+          <Icon className="h-5 w-5" strokeWidth={1.8} />
+        </button>
+      ))}
     </div>
   );
 }
@@ -163,9 +199,14 @@ function renderContent(text: string) {
 
 function MessageRow({ m, grouped }: { m: Message; grouped: boolean }) {
   const author = getUser(m.authorId);
+  const { setReplyTo, openProfile, openModal } = useDiscordApp();
   return (
     <div className="group relative px-4 py-0.5 hover:bg-[rgba(2,2,2,0.06)]">
-      <MessageActions />
+      <MessageActions
+        onReply={() =>
+          setReplyTo({ messageId: m.id, authorId: m.authorId, text: m.content ?? "" })
+        }
+      />
       {m.reply && (
         <div className="mb-0.5 flex items-center gap-1 pl-[56px] text-[14px] leading-[1.125rem] text-dc-muted">
           <span className="absolute left-[38px] mt-2 h-2 w-[34px] rounded-tl-[6px] border-t-2 border-l-2 border-[#4e5058]" />
@@ -185,17 +226,21 @@ function MessageRow({ m, grouped }: { m: Message; grouped: boolean }) {
             {m.time.split(", ")[1]?.replace(/:\d\d /, " ")}
           </span>
         ) : (
-          <Avatar src={author.avatar} alt={author.name} size={40} className="mt-0.5" />
+          <button type="button" onClick={() => openProfile(author.id)}>
+            <Avatar src={author.avatar} alt={author.name} size={40} className="mt-0.5" />
+          </button>
         )}
         <div className="min-w-0 flex-1">
           {(!grouped || m.reply) && (
             <div className="flex items-center gap-2">
-              <span
+              <button
+                type="button"
+                onClick={() => openProfile(author.id)}
                 className="text-[16px] leading-[1.375rem] font-medium hover:underline"
                 style={{ color: author.color ?? "#f2f3f5" }}
               >
                 {author.name}
-              </span>
+              </button>
               {author.tag && (
                 <span
                   className="flex h-[15px] items-center rounded-[3px] px-1 text-[10px] leading-none font-bold text-white uppercase"
@@ -237,6 +282,7 @@ function MessageRow({ m, grouped }: { m: Message; grouped: boolean }) {
               ))}
               <button
                 type="button"
+                onClick={() => openModal("emoji")}
                 className="hidden h-[22px] items-center rounded-[8px] bg-dc-modifier-hover px-2 text-dc-muted group-hover:flex hover:text-dc-normal"
               >
                 <Smile className="h-4 w-4" strokeWidth={2} />
@@ -317,6 +363,7 @@ export function Composer({
   onSend: (text: string) => void;
 }) {
   const [value, setValue] = useState("");
+  const { openModal, replyTo, setReplyTo } = useDiscordApp();
   const submit = () => {
     if (!value.trim()) return;
     onSend(value.trim());
@@ -324,8 +371,18 @@ export function Composer({
   };
   return (
     <div className="shrink-0 px-4 pb-6">
-      <div className="flex items-center gap-4 rounded-[8px] bg-dc-input px-4">
-        <button type="button" className="text-dc-muted hover:text-dc-normal">
+      {replyTo && (
+        <div className="mb-1 flex items-center justify-between rounded-t-[8px] bg-[#2b2d31] px-4 py-2 text-[14px] text-dc-muted">
+          <span>
+            Replying to <span className="font-semibold text-dc-header">{getUser(replyTo.authorId).name}</span>
+          </span>
+          <button type="button" onClick={() => setReplyTo(null)} className="hover:text-dc-header">
+            ×
+          </button>
+        </div>
+      )}
+      <div className={`flex items-center gap-4 bg-dc-input px-4 ${replyTo ? "rounded-b-[8px]" : "rounded-[8px]"}`}>
+        <button type="button" className="text-dc-muted hover:text-dc-normal" title="Upload">
           <PlusCircle className="h-6 w-6" strokeWidth={1.8} />
         </button>
         <input
@@ -341,11 +398,21 @@ export function Composer({
           className="h-11 flex-1 bg-transparent text-[16px] leading-[1.375rem] text-dc-normal placeholder:text-dc-faint focus:outline-none"
         />
         <div className="flex items-center gap-4 text-dc-muted">
-          {[Gift, Sticker, Smile, AtSign].map((Icon, i) => (
-            <button key={i} type="button" className="hover:text-dc-normal">
-              <Icon className="h-6 w-6" strokeWidth={1.8} />
-            </button>
-          ))}
+          <button type="button" className="hover:text-dc-normal" title="Gift Nitro">
+            <Gift className="h-6 w-6" strokeWidth={1.8} />
+          </button>
+          <button type="button" onClick={() => openModal("gif")} className="hover:text-dc-normal" title="GIF">
+            <span className="text-[11px] font-black tracking-tight">GIF</span>
+          </button>
+          <button type="button" onClick={() => openModal("sticker")} className="hover:text-dc-normal" title="Stickers">
+            <Sticker className="h-6 w-6" strokeWidth={1.8} />
+          </button>
+          <button type="button" onClick={() => openModal("emoji")} className="hover:text-dc-normal" title="Emoji">
+            <Smile className="h-6 w-6" strokeWidth={1.8} />
+          </button>
+          <button type="button" className="hover:text-dc-normal" title="Mention">
+            <AtSign className="h-6 w-6" strokeWidth={1.8} />
+          </button>
         </div>
       </div>
     </div>
